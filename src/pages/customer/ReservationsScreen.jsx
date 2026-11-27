@@ -32,10 +32,11 @@ import { BaseModal, ModalHeader, ModalBody, EmptyState, Card, Badge, Button } fr
 
 const PickupStepper = ({ status, isHindi }) => {
   const isCancelled = status === 'cancelled';
+  const isExpired = status === 'expired';
   const isCompleted = status === 'completed' || status === 'verified';
   const isReady = status === 'ready';
 
-  if (isCancelled) {
+  if (isCancelled || isExpired) {
     return (
       <div
         style={{
@@ -44,15 +45,19 @@ const PickupStepper = ({ status, isHindi }) => {
           gap: '6px',
           padding: '6px 10px',
           borderRadius: '8px',
-          backgroundColor: '#fee2e2',
-          color: '#dc2626',
+          backgroundColor: isExpired ? '#fef3c7' : '#fee2e2',
+          color: isExpired ? '#b45309' : '#dc2626',
           fontSize: '0.74rem',
           fontWeight: 700,
           margin: '8px 0',
         }}
       >
         <AlertTriangle size={14} />
-        <span>{isHindi ? 'यह रिजर्वेशन निरस्त कर दिया गया है' : 'This reservation was cancelled'}</span>
+        <span>
+          {isExpired
+            ? (isHindi ? 'यह रिजर्वेशन समय समाप्त होने के कारण एक्सपायर हो गया है' : 'This reservation has expired')
+            : (isHindi ? 'यह रिजर्वेशन निरस्त कर दिया गया है' : 'This reservation was cancelled')}
+        </span>
       </div>
     );
   }
