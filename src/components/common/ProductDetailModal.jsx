@@ -5,7 +5,7 @@
  * High-Contrast Typography, Crisp Spacing & Touch Swiping Support.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import {
   X,
   Package,
@@ -30,7 +30,7 @@ import { QuantityStepper } from '../ui';
 import { formatCurrency } from '../../utils/format';
 import { useCart } from '../../context/CartContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useSaved } from '../../context/SavedContext';
+import { SavedContext } from '../../context/SavedContext';
 import { shareProduct } from '../../utils/productShare';
 
 export const ProductDetailModal = ({
@@ -48,18 +48,10 @@ export const ProductDetailModal = ({
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [isTitleExpanded, setIsTitleExpanded] = useState(false);
 
-  // Safe Wishlist hook with fallback
-  let isProductSaved = () => false;
-  let toggleSaveProduct = () => {};
-  try {
-    const savedCtx = useSaved();
-    if (savedCtx) {
-      isProductSaved = savedCtx.isProductSaved;
-      toggleSaveProduct = savedCtx.toggleSaveProduct;
-    }
-  } catch (e) {
-    // outside provider fallback
-  }
+  // Safe Wishlist context with fallback outside SavedProvider
+  const savedCtx = useContext(SavedContext);
+  const isProductSaved = savedCtx?.isProductSaved || (() => false);
+  const toggleSaveProduct = savedCtx?.toggleSaveProduct || (() => {});
 
   // Touch Swipe Gesture State
   const touchStartRef = useRef({ x: 0, y: 0 });

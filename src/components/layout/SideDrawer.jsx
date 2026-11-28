@@ -9,7 +9,7 @@
  * - Sign Out / Sign In Action
  */
 
-import React from 'react';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -32,7 +32,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
-import { useSaved } from '../../context/SavedContext';
+import { SavedContext } from '../../context/SavedContext';
 import { getImageUrl } from '../../utils/imageUrl';
 import { Badge } from '../ui';
 import { ShopSiloLogo } from '../common/ShopSiloLogo';
@@ -44,15 +44,10 @@ export const SideDrawer = ({ isOpen, onClose }) => {
   const { isHindi, setLanguage, t } = useLanguage();
   const { cartCount, openCart } = useCart();
 
-  let savedCount = 0;
-  try {
-    const saved = useSaved();
-    if (saved) {
-      savedCount = (saved.savedProducts?.length || 0) + (saved.savedShops?.length || 0);
-    }
-  } catch (e) {
-    savedCount = 0;
-  }
+  const saved = useContext(SavedContext);
+  const savedCount = saved
+    ? (saved.savedProducts?.length || 0) + (saved.savedShops?.length || 0)
+    : 0;
 
   if (!isOpen) return null;
 
