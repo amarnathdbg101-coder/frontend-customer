@@ -12,7 +12,7 @@
 const VOICE_STOPWORDS = new Set([
   // Hindi / Hinglish fillers
   'chahiye', 'chahie', 'chaahiye', 'dikhao', 'dikhaye', 'dikhaiye', 'batao', 'bataiye',
-  'de do', 'dedo', 'do', 'lao', 'khojo', 'dhundho', 'dhundo',
+  'de do', 'dedo', 'de', 'do', 'lao', 'khojo', 'dhundho', 'dhundo',
   'ka', 'ki', 'ke', 'ko', 'se', 'me', 'mein', 'par', 'aur', 'ya',
   'wala', 'wali', 'wale', 'vale', 'vali',
   'sabse', 'sasta', 'achha', 'accha', 'bhai', 'bhaiya', 'please', 'plz',

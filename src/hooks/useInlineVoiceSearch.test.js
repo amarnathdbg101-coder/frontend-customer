@@ -159,4 +159,79 @@ describe('useInlineVoiceSearch Hook', () => {
     });
     expect(result.current.isListening).toBe(false);
   });
+
+  it('ignores stale onend/onerror events from previous aborted session', async () => {
+    const instances = [];
+    window.SpeechRecognition = vi.fn().mockImplementation(() => {
+      const inst = {
+        lang: '',
+        continuous: false,
+        interimResults: false,
+        maxAlternatives: 1,
+        start: vi.fn(function () {
+          this.onstart && this.onstart();
+        }),
+        abort: vi.fn(),
+        onstart: null,
+        onresult: null,
+        onerror: null,
+        onend: null,
+      };
+      instances.push(inst);
+      return inst;
+    });
+
+    const onError = vi.fn();
+    const { result } = renderHook(() => useInlineVoiceSearch({ onError }));
+
+    await act(async () => {
+      result.current.startListening();
+    });
+    const first = instances[0];
+    expect(result.current.isListening).toBe(true);
+
+    // Start a second session (replaces first)
+    await act(async () => {
+      result.current.startListening();
+    });
+    expect(instances.length).toBe(2);
+    expect(result.current.isListening).toBe(true);
+
+    // Late error/end from first instance must be ignored
+    act(() => {
+      first.onerror?.({ error: 'aborted' });
+      first.onend?.();
+    });
+    expect(result.current.isListening).toBe(true);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('commits interim speech when engine emits empty finalResult after interim', async () => {
+    const onSearch = vi.fn();
+    const { result } = renderHook(() => useInlineVoiceSearch({ onSearch }));
+
+    await act(async () => {
+      result.current.startListening();
+    });
+
+    act(() => {
+      mockRecognition.onresult({
+        results: [
+          Object.assign([{ transcript: 'टाटा नमक चाहिए' }], { isFinal: false }),
+        ],
+      });
+    });
+    expect(onSearch).not.toHaveBeenCalled();
+
+    act(() => {
+      mockRecognition.onresult({
+        results: [
+          Object.assign([{ transcript: '' }], { isFinal: true }),
+        ],
+      });
+    });
+
+    expect(onSearch).toHaveBeenCalledWith('tata salt namak');
+    expect(result.current.isListening).toBe(false);
+  });
 });

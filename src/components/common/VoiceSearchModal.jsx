@@ -29,6 +29,8 @@ export const VoiceSearchModal = ({
   const recognitionRef = useRef(null);
   const silenceTimerRef = useRef(null);
   const hasSubmittedRef = useRef(false);
+  const sessionIdRef = useRef(0);
+  const latestTranscriptRef = useRef('');
 
   // Sync default language when isHindi prop changes
   useEffect(() => {
@@ -36,24 +38,30 @@ export const VoiceSearchModal = ({
   }, [isHindi]);
 
   const stopRecognition = useCallback(() => {
+    sessionIdRef.current += 1;
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
     if (recognitionRef.current) {
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      rec.onstart = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
       try {
-        recognitionRef.current.abort();
+        rec.abort();
       } catch {
         // Safe ignore
       }
-      recognitionRef.current = null;
     }
     setIsListening(false);
   }, []);
 
   const handleSubmit = useCallback((queryToSubmit) => {
     if (hasSubmittedRef.current) return;
-    const raw = (queryToSubmit || finalText || interimText || '').trim();
+    const raw = (queryToSubmit || latestTranscriptRef.current || finalText || interimText || '').trim();
     if (!raw) return;
 
     hasSubmittedRef.current = true;
@@ -69,9 +77,11 @@ export const VoiceSearchModal = ({
   // Start speech recognition instance
   const startRecognition = useCallback((langToUse = selectedLang) => {
     stopRecognition();
+    const mySessionId = ++sessionIdRef.current;
     setErrorCode(null);
     setInterimText('');
     setFinalText('');
+    latestTranscriptRef.current = '';
     hasSubmittedRef.current = false;
 
     if (!isSpeechRecognitionSupported()) {
@@ -95,6 +105,7 @@ export const VoiceSearchModal = ({
       recognition.maxAlternatives = 2;
 
       recognition.onstart = () => {
+        if (mySessionId !== sessionIdRef.current) return;
         setIsListening(true);
         setStatusMessage(
           langToUse === 'hi-IN'
@@ -104,6 +115,7 @@ export const VoiceSearchModal = ({
       };
 
       recognition.onresult = (event) => {
+        if (mySessionId !== sessionIdRef.current) return;
         let currentInterim = '';
         let currentFinal = '';
 
@@ -119,6 +131,7 @@ export const VoiceSearchModal = ({
 
         const combinedText = (currentFinal || currentInterim || '').trim();
         if (combinedText) {
+          latestTranscriptRef.current = combinedText;
           setInterimText(currentInterim);
           setFinalText(currentFinal || combinedText);
 
@@ -129,12 +142,15 @@ export const VoiceSearchModal = ({
 
           // If speech is detected, auto-submit after 1.4 seconds of silence
           silenceTimerRef.current = setTimeout(() => {
-            handleSubmit(combinedText);
+            if (mySessionId === sessionIdRef.current) {
+              handleSubmit(combinedText);
+            }
           }, 1400);
         }
       };
 
       recognition.onerror = (event) => {
+        if (mySessionId !== sessionIdRef.current) return;
         const err = event.error || 'unknown';
         // 'no-speech' is non-fatal if user is just thinking, but if continuous fails, show retry
         if (err === 'no-speech') {
@@ -151,7 +167,11 @@ export const VoiceSearchModal = ({
       };
 
       recognition.onend = () => {
+        if (mySessionId !== sessionIdRef.current) return;
         setIsListening(false);
+        if (!hasSubmittedRef.current && latestTranscriptRef.current) {
+          handleSubmit(latestTranscriptRef.current);
+        }
       };
 
       recognition.start();
