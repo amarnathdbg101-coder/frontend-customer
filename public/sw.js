@@ -1,5 +1,5 @@
-// ShopSilo Customer PWA Service Worker (v2)
-const CACHE_NAME = 'shopsilo-pwa-v2';
+// ShopSilo Customer PWA Service Worker (v3)
+const CACHE_NAME = 'shopsilo-pwa-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
