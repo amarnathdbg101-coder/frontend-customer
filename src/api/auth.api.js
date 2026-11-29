@@ -5,7 +5,7 @@
  * Backend ke /auth routes se baat karta hai:
  * - Login (Dukaandar ya Customer)
  * - Register (Naya account banana)
- * - Google Login
+ * - Google Login credentials ke saath
  * - Forgot/Reset Password
  */
 

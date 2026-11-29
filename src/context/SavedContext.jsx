@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 
-const SavedContext = createContext(null);
+export const SavedContext = createContext(null);
 
 export const SavedProvider = ({ children }) => {
   const [savedProducts, setSavedProducts] = useState(() => {

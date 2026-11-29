@@ -25,7 +25,7 @@ export function useInlineVoiceSearch({
   onSearch,
   isHindi = false,
   onError,
-  silenceDelayMs = 750,
+  silenceDelayMs = 1200,
 } = {}) {
   const [isListening, setIsListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState('');
@@ -33,21 +33,44 @@ export function useInlineVoiceSearch({
 
   const recognitionRef = useRef(null);
   const silenceTimerRef = useRef(null);
+  const retryTimerRef = useRef(null);
+  const retryCountRef = useRef(0);
   const hasFinishedRef = useRef(false);
   const latestTranscriptRef = useRef('');
+  const sessionIdRef = useRef(0);
+
+  const onTranscriptRef = useRef(onTranscript);
+  const onSearchRef = useRef(onSearch);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+    onSearchRef.current = onSearch;
+    onErrorRef.current = onError;
+  }, [onTranscript, onSearch, onError]);
 
   const stopListening = useCallback(() => {
+    sessionIdRef.current += 1;
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     if (recognitionRef.current) {
+      const rec = recognitionRef.current;
+      recognitionRef.current = null;
+      rec.onstart = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
       try {
-        recognitionRef.current.abort();
-      } catch (e) {
+        rec.abort();
+      } catch {
         // Safe ignore
       }
-      recognitionRef.current = null;
     }
     setIsListening(false);
     setInterimTranscript('');
@@ -70,12 +93,16 @@ export function useInlineVoiceSearch({
     const normalized = normalizeBilingualVoiceText(clean);
     const finalQuery = normalized || clean || text;
 
-    onTranscript?.(finalQuery, true);
-    onSearch?.(finalQuery);
-  }, [onSearch, onTranscript, stopListening]);
+    onTranscriptRef.current?.(finalQuery, true);
+    onSearchRef.current?.(finalQuery);
+  }, [stopListening]);
 
-  const startListening = useCallback(async () => {
+  const startListening = useCallback((isRetry = false) => {
     stopListening();
+    if (isRetry !== true) {
+      retryCountRef.current = 0;
+    }
+    const mySessionId = ++sessionIdRef.current;
     setErrorMessage('');
     setInterimTranscript('');
     latestTranscriptRef.current = '';
@@ -90,25 +117,6 @@ export function useInlineVoiceSearch({
       return;
     }
 
-    // Proactively check / prompt microphone permission if getUserMedia is available
-    if (typeof navigator !== 'undefined' && navigator?.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        // Immediately stop all audio tracks so the SpeechRecognition engine has full control of microphone
-        stream.getTracks().forEach((track) => track.stop());
-      } catch (permErr) {
-        console.warn('Microphone permission query:', permErr);
-        if (permErr?.name === 'NotAllowedError' || permErr?.name === 'PermissionDeniedError') {
-          const msg = isHindi
-            ? 'माइक्रोफ़ोन की अनुमति अस्वीकृत है। कृपया ब्राउज़र में अनुमति दें।'
-            : 'Microphone permission denied. Please allow microphone access in your browser.';
-          setErrorMessage(msg);
-          onError?.(msg);
-          return;
-        }
-      }
-    }
-
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     try {
       const recognition = new SpeechRecognition();
@@ -121,10 +129,12 @@ export function useInlineVoiceSearch({
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        if (mySessionId !== sessionIdRef.current) return;
         setIsListening(true);
       };
 
       recognition.onresult = (event) => {
+        if (mySessionId !== sessionIdRef.current) return;
         let currentInterim = '';
         let currentFinal = '';
 
@@ -142,7 +152,7 @@ export function useInlineVoiceSearch({
         if (candidate) {
           latestTranscriptRef.current = candidate;
           setInterimTranscript(candidate);
-          onTranscript?.(candidate, Boolean(currentFinal));
+          onTranscriptRef.current?.(candidate, Boolean(currentFinal));
 
           if (currentFinal) {
             handleFinish(currentFinal);
@@ -154,22 +164,44 @@ export function useInlineVoiceSearch({
             clearTimeout(silenceTimerRef.current);
           }
           silenceTimerRef.current = setTimeout(() => {
-            handleFinish(candidate);
+            if (mySessionId === sessionIdRef.current) {
+              handleFinish(candidate);
+            }
           }, silenceDelayMs);
+        } else if (currentFinal === '' && latestTranscriptRef.current) {
+          // Some mobile engines emit an empty final chunk after interim speech
+          const hasAnyFinal = Array.from(event.results).some((r) => r.isFinal);
+          if (hasAnyFinal) {
+            handleFinish(latestTranscriptRef.current);
+          }
         }
       };
 
       recognition.onerror = (event) => {
+        if (mySessionId !== sessionIdRef.current) return;
         const err = event.error || 'unknown';
+        if ((err === 'aborted' || err === 'no-speech') &&
+            !latestTranscriptRef.current &&
+            retryCountRef.current < 1) {
+          retryCountRef.current += 1;
+          setIsListening(false);
+          retryTimerRef.current = setTimeout(() => {
+            if (!hasFinishedRef.current && mySessionId === sessionIdRef.current) {
+              startListening(true);
+            }
+          }, 160);
+          return;
+        }
         if (err !== 'no-speech' && err !== 'aborted') {
           const friendly = getFriendlySpeechErrorMessage(err, isHindi);
           setErrorMessage(friendly);
-          onError?.(friendly);
+          onErrorRef.current?.(friendly);
         }
         setIsListening(false);
       };
 
       recognition.onend = () => {
+        if (mySessionId !== sessionIdRef.current) return;
         setIsListening(false);
         // If recognition ended naturally with captured text, trigger submission
         if (!hasFinishedRef.current && latestTranscriptRef.current) {
@@ -179,13 +211,14 @@ export function useInlineVoiceSearch({
 
       recognition.start();
     } catch (e) {
+      if (mySessionId !== sessionIdRef.current) return;
       console.warn('Inline voice recognition start failed:', e);
       setIsListening(false);
       const msg = isHindi ? 'वॉइस सेवा शुरू नहीं हो सकी।' : 'Failed to start voice recognition.';
       setErrorMessage(msg);
-      onError?.(msg);
+      onErrorRef.current?.(msg);
     }
-  }, [handleFinish, isHindi, onError, onTranscript, silenceDelayMs, stopListening]);
+  }, [handleFinish, isHindi, silenceDelayMs, stopListening]);
 
   const toggleListening = useCallback(() => {
     if (isListening) {

@@ -28,14 +28,16 @@ import { localCache, CACHE_KEYS, DEFAULT_TTL } from '../../utils/localCache.js';
 import { cacheEvents, CACHE_EVENTS } from '../../utils/cacheEvents.js';
 import { getDirectionsUrl } from '../../utils/distance.js';
 import { getImageUrl } from '../../utils/imageUrl.js';
+import { parseServerDate, formatTime as formatDeviceTime } from '../../utils/format.js';
 import { BaseModal, ModalHeader, ModalBody, EmptyState, Card, Badge, Button } from '../../components/ui';
 
 const PickupStepper = ({ status, isHindi }) => {
   const isCancelled = status === 'cancelled';
+  const isExpired = status === 'expired';
   const isCompleted = status === 'completed' || status === 'verified';
   const isReady = status === 'ready';
 
-  if (isCancelled) {
+  if (isCancelled || isExpired) {
     return (
       <div
         style={{
@@ -44,15 +46,19 @@ const PickupStepper = ({ status, isHindi }) => {
           gap: '6px',
           padding: '6px 10px',
           borderRadius: '8px',
-          backgroundColor: '#fee2e2',
-          color: '#dc2626',
+          backgroundColor: isExpired ? '#fef3c7' : '#fee2e2',
+          color: isExpired ? '#b45309' : '#dc2626',
           fontSize: '0.74rem',
           fontWeight: 700,
           margin: '8px 0',
         }}
       >
         <AlertTriangle size={14} />
-        <span>{isHindi ? 'यह रिजर्वेशन निरस्त कर दिया गया है' : 'This reservation was cancelled'}</span>
+        <span>
+          {isExpired
+            ? (isHindi ? 'यह रिजर्वेशन समय समाप्त होने के कारण एक्सपायर हो गया है' : 'This reservation has expired')
+            : (isHindi ? 'यह रिजर्वेशन निरस्त कर दिया गया है' : 'This reservation was cancelled')}
+        </span>
       </div>
     );
   }
@@ -275,24 +281,18 @@ export const ReservationsScreen = () => {
       const s = r.status?.toLowerCase();
       if (activeStatusTab === 'active') return s === 'active' || s === 'pending' || !s || s === 'ready';
       if (activeStatusTab === 'completed') return s === 'completed' || s === 'verified';
-      if (activeStatusTab === 'cancelled') return s === 'cancelled';
+      if (activeStatusTab === 'cancelled') return s === 'cancelled' || s === 'expired';
       return true;
     });
   }, [reservations, activeStatusTab]);
 
-  const formatLocalTime = (isoStr) => {
-    if (!isoStr) return '';
-    try {
-      const d = new Date(isoStr);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-    } catch {
-      return isoStr;
-    }
-  };
+  const formatLocalTime = (isoStr) => formatDeviceTime(isoStr);
 
   const getCountdownInfo = (expiresAt) => {
     if (!expiresAt) return null;
-    const diffMs = new Date(expiresAt).getTime() - now;
+    const expDate = parseServerDate(expiresAt);
+    if (!expDate) return null;
+    const diffMs = expDate.getTime() - now;
     if (diffMs <= 0) {
       return {
         isExpired: true,

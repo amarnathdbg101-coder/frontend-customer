@@ -56,9 +56,12 @@ if (typeof window !== 'undefined') {
 // Register Service Worker for PWA capabilities
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('PWA SW registration failed:', err);
-    });
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch((err) => {
+        console.warn('PWA SW registration failed:', err);
+      });
   });
 }
 
