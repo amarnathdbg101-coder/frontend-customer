@@ -484,13 +484,14 @@ body.lang-hi {
 
 .shop-action-btn-primary {
   min-height: 48px;
-  background: var(--color-primary);
+  background: #0f172a;
+  color: #ffffff;
   border-radius: var(--radius-md);
   box-shadow: none;
 }
 
 .shop-action-btn-primary:hover {
-  background: var(--color-primary-hover);
+  background: #1e293b;
   box-shadow: none;
 }
 
