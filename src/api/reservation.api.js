@@ -40,8 +40,8 @@ export const reservationApi = {
       const extracted = extractData(res);
       return extracted?.data || extracted?.reservation || extracted || res;
     } catch (err) {
-      // Fallback endpoint if /reservations is mounted under /shops/:id/reservations
-      if (data?.shop_id || data?.shopId) {
+      // Fallback endpoint only if /reservations route is not mounted (404)
+      if (err?.response?.status === 404 && (data?.shop_id || data?.shopId)) {
         const shopId = data.shop_id || data.shopId;
         try {
           const res = await client.post(`/shops/${shopId}/reservations`, data, { headers });

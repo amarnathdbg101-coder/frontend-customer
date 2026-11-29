@@ -565,6 +565,14 @@ export const StorefrontScreen = () => {
     return { under99, under499, deals20 };
   }, [products]);
 
+  // Check if store has any apparel/clothing products to show size filter bar
+  const hasApparelProducts = useMemo(() => {
+    return Array.isArray(products) && products.some((p) => {
+      const cat = (p.category_name || p.attributes?.category_name || p.attributes?.category || (typeof p.category === 'string' ? p.category : '') || '').toLowerCase();
+      return cat.includes('fashion') || cat.includes('clothing') || cat.includes('apparel') || cat.includes('garment') || cat.includes('wear') || p.attributes?.size;
+    });
+  }, [products]);
+
   // 3a. Hybrid Debounced Server Database Search & Filter (bypasses 20-item local limit & queries PostgreSQL)
   useEffect(() => {
     const cleanSearch = searchTerm.trim();
@@ -1623,49 +1631,51 @@ export const StorefrontScreen = () => {
       )}
 
       {/* 👗 Smart Size-First Query Bar (Cloth & Garments Retail) */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '5px',
-          overflowX: 'auto',
-          paddingBottom: '6px',
-          marginBottom: '8px',
-          scrollbarWidth: 'none',
-        }}
-      >
-        <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-          {isHindi ? 'साइज़:' : 'Size:'}
-        </span>
-        {['ALL', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'].map((sz) => {
-          const isSelected = selectedSize === sz;
-          return (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => setSelectedSize(sz)}
-              style={{
-                padding: '3px 9px',
-                borderRadius: '8px',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                border: isSelected
-                  ? '1.5px solid var(--color-primary, #4f46e5)'
-                  : '1.5px solid var(--border-subtle, #e2e8f0)',
-                backgroundColor: isSelected
-                  ? 'var(--color-primary, #4f46e5)'
-                  : 'var(--bg-card, #ffffff)',
-                color: isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                cursor: 'pointer',
-                transition: 'all 0.12s ease',
-              }}
-            >
-              {sz === 'ALL' ? (isHindi ? 'सभी साइज़' : 'All Sizes') : sz}
-            </button>
-          );
-        })}
-      </div>
+      {hasApparelProducts && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            overflowX: 'auto',
+            paddingBottom: '6px',
+            marginBottom: '8px',
+            scrollbarWidth: 'none',
+          }}
+        >
+          <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+            {isHindi ? 'साइज़:' : 'Size:'}
+          </span>
+          {['ALL', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'].map((sz) => {
+            const isSelected = selectedSize === sz;
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => setSelectedSize(sz)}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '8px',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  whiteSpace: 'nowrap',
+                  border: isSelected
+                    ? '1.5px solid var(--color-primary, #4f46e5)'
+                    : '1.5px solid var(--border-subtle, #e2e8f0)',
+                  backgroundColor: isSelected
+                    ? 'var(--color-primary, #4f46e5)'
+                    : 'var(--bg-card, #ffffff)',
+                  color: isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)',
+                  cursor: 'pointer',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                {sz === 'ALL' ? (isHindi ? 'सभी साइज़' : 'All Sizes') : sz}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* 3. Dynamic Category Filter Chips */}
       {availableCategories.length > 0 && (
