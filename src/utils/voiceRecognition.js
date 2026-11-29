@@ -16,16 +16,14 @@ const VOICE_STOPWORDS = new Set([
   'ka', 'ki', 'ke', 'ko', 'se', 'me', 'mein', 'par', 'aur', 'ya',
   'wala', 'wali', 'wale', 'vale', 'vali',
   'sabse', 'sasta', 'achha', 'accha', 'bhai', 'bhaiya', 'please', 'plz',
-  'packet', 'dabba', 'pauwa', 'kilo', 'kg', 'gram', 'litre', 'liter',
   // English fillers
   'i', 'want', 'need', 'show', 'give', 'get', 'find', 'search', 'for', 'look', 'looking',
-  'near', 'me', 'nearby', 'best', 'cheap', 'cheapest', 'good', 'pack', 'bottle',
+  'near', 'me', 'nearby', 'best', 'cheap', 'cheapest', 'good',
   // Devanagari fillers
   'चाहिए', 'दिखाओ', 'दिखाइए', 'बताओ', 'बताइए', 'दे', 'दो', 'लाओ', 'खोजो', 'ढूंढो',
   'का', 'की', 'के', 'को', 'से', 'में', 'पर', 'और', 'या',
   'वाला', 'वाली', 'वाले',
-  'सबसे', 'सस्ता', 'अच्छा', 'भाई', 'भैया', 'प्लीज',
-  'पैकेट', 'डब्बा', 'किलो', 'ग्राम', 'लीटर'
+  'सबसे', 'सस्ता', 'अच्छा', 'भाई', 'भैया', 'प्लीज'
 ]);
 
 // Bilingual Indian Retail Dictionary (Maps Devanagari / colloquial terms to primary catalog keywords)

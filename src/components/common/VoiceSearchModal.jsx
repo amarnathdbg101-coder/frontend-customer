@@ -28,9 +28,18 @@ export const VoiceSearchModal = ({
 
   const recognitionRef = useRef(null);
   const silenceTimerRef = useRef(null);
+  const retryTimerRef = useRef(null);
+  const retryCountRef = useRef(0);
   const hasSubmittedRef = useRef(false);
   const sessionIdRef = useRef(0);
   const latestTranscriptRef = useRef('');
+  const onSearchRef = useRef(onSearch);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+    onCloseRef.current = onClose;
+  }, [onSearch, onClose]);
 
   // Sync default language when isHindi prop changes
   useEffect(() => {
@@ -42,6 +51,10 @@ export const VoiceSearchModal = ({
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
+    }
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
     if (recognitionRef.current) {
       const rec = recognitionRef.current;
@@ -61,7 +74,7 @@ export const VoiceSearchModal = ({
 
   const handleSubmit = useCallback((queryToSubmit) => {
     if (hasSubmittedRef.current) return;
-    const raw = (queryToSubmit || latestTranscriptRef.current || finalText || interimText || '').trim();
+    const raw = (queryToSubmit || latestTranscriptRef.current || '').trim();
     if (!raw) return;
 
     hasSubmittedRef.current = true;
@@ -70,9 +83,9 @@ export const VoiceSearchModal = ({
     const clean = cleanVoiceTranscript(raw);
     const normalized = normalizeBilingualVoiceText(clean);
 
-    onSearch?.(normalized || clean);
-    onClose?.();
-  }, [finalText, interimText, onClose, onSearch, stopRecognition]);
+    onSearchRef.current?.(normalized || clean);
+    onCloseRef.current?.();
+  }, [stopRecognition]);
 
   // Start speech recognition instance
   const startRecognition = useCallback((langToUse = selectedLang) => {
@@ -152,7 +165,19 @@ export const VoiceSearchModal = ({
       recognition.onerror = (event) => {
         if (mySessionId !== sessionIdRef.current) return;
         const err = event.error || 'unknown';
-        // 'no-speech' is non-fatal if user is just thinking, but if continuous fails, show retry
+        // Transient warmup errors: auto-retry once cleanly if nothing spoken yet
+        if ((err === 'aborted' || err === 'no-speech' || err === 'audio-capture') &&
+            !latestTranscriptRef.current &&
+            retryCountRef.current < 1) {
+          retryCountRef.current += 1;
+          setIsListening(false);
+          retryTimerRef.current = setTimeout(() => {
+            if (mySessionId === sessionIdRef.current && !hasSubmittedRef.current) {
+              startRecognition(langToUse);
+            }
+          }, 180);
+          return;
+        }
         if (err === 'no-speech') {
           setStatusMessage(
             langToUse === 'hi-IN'
@@ -190,8 +215,10 @@ export const VoiceSearchModal = ({
   // Auto-start when modal opens; cleanup on close
   useEffect(() => {
     if (isOpen) {
+      retryCountRef.current = 0;
       startRecognition(selectedLang);
     } else {
+      retryCountRef.current = 0;
       stopRecognition();
       setInterimText('');
       setFinalText('');
