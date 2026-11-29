@@ -857,6 +857,7 @@ export const StorefrontScreen = () => {
           shop={shop}
           productsCount={totalProductCount || products.length}
           coords={coords}
+          defaultDetailsOpen={false}
           onBrowseProducts={() => {
             const el = document.getElementById('shop-products-section');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -865,11 +866,10 @@ export const StorefrontScreen = () => {
         />
       )}
 
-      {/* 1.1 Store Live Status, Compare Nearby & Offers Strip */}
+      {/* 1.1 Store Live Status & Collapsible Offers Strip (Hidden when open & no offers) */}
       <ShopStatusAndOffersBar
         shop={shop}
         offers={offers}
-        onCompareNearby={() => navigate(`/explore?search=${encodeURIComponent(shop?.category || shop?.name || '')}&compare=true`)}
         isHindi={isHindi}
       />
 
@@ -938,6 +938,7 @@ export const StorefrontScreen = () => {
             setSelectedCategory={setSelectedCategory}
             products={products}
             isProductInCategory={isProductInCategory}
+            onCompareNearby={() => navigate(`/explore?search=${encodeURIComponent(shop?.category || shop?.name || '')}&compare=true`)}
           />
 
           {loading && products.length === 0 ? (

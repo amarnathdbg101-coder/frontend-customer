@@ -38,6 +38,7 @@ export const ShopProfileHeader = ({
   coords = null,
   onBrowseProducts,
   onShare,
+  defaultDetailsOpen = true,
 }) => {
   const langCtx = useContext(LanguageContext);
   const isHindi = langCtx?.isHindi ?? false;
@@ -45,6 +46,7 @@ export const ShopProfileHeader = ({
 
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [showDetails, setShowDetails] = useState(defaultDetailsOpen);
 
   // Generate Counter QR code with UTM attribution
   useEffect(() => {
@@ -362,11 +364,39 @@ export const ShopProfileHeader = ({
               </button>
             )}
           </div>
+
+          {!defaultDetailsOpen && (
+            <button
+              type="button"
+              onClick={() => setShowDetails((prev) => !prev)}
+              style={{
+                marginTop: '10px',
+                padding: '6px 12px',
+                borderRadius: '999px',
+                border: '1px solid var(--border-subtle, #e2e8f0)',
+                backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
+                color: 'var(--text-secondary, #536174)',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Info size={13} color="var(--color-primary)" />
+              <span>
+                {showDetails
+                  ? (isHindi ? 'दुकान की जानकारी छुपाएं ▲' : 'Hide Store Info & Hours ▲')
+                  : (isHindi ? 'दुकान का पता, समय व जानकारी ▼' : 'Store Info, Hours & Trust ▼')}
+              </span>
+            </button>
+          )}
         </div>
       </section>
 
-      {/* 4. About Shop Section */}
-      {(aboutDescription || s.address || (s.opening_time && s.closing_time)) && (
+      {/* 4. About Shop Section (Progressive Disclosure) */}
+      {showDetails && (aboutDescription || s.address || (s.opening_time && s.closing_time)) && (
         <section className="shop-about-card" aria-label="About the Business">
           <h2 className="shop-about-title">
             <Info size={16} color="var(--color-primary)" />
@@ -397,7 +427,7 @@ export const ShopProfileHeader = ({
         </section>
       )}
 
-      {trustItems.length > 0 && (
+      {showDetails && trustItems.length > 0 && (
         <section className="shop-why-trust-card" aria-label="Shop information">
           <div className="shop-why-trust-header">
             <ShieldCheck size={20} color="var(--color-success)" />

@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
-import { Clock, Sparkles, Tag, ChevronDown, ChevronUp } from 'lucide-react';
+import { Clock, Tag, ChevronDown, ChevronUp } from 'lucide-react';
 
 /**
  * ShopStatusAndOffersBar
- * Renders real-time store timing notice (if closed/weekly off/closing soon),
- * unified utility strip (compare nearby stores + special store offers toggle),
- * and horizontal scrollable offer cards with 1-tap promo code copy.
+ * Renders only when actionable: store timing alert (closed/weekly off/closing soon)
+ * or collapsible store offers strip. Renders nothing when store is open with no offers.
  */
 export const ShopStatusAndOffersBar = ({
   shop,
   offers = [],
-  onCompareNearby,
   isHindi = false,
 }) => {
   const [showOffersExpanded, setShowOffersExpanded] = useState(false);
@@ -25,6 +23,10 @@ export const ShopStatusAndOffersBar = ({
     shop.is_currently_open === false;
   const isWeeklyOff = shop.live_status === 'WEEKLY_OFF';
   const isClosingSoon = !isClosed && shop.live_status === 'CLOSING_SOON';
+
+  if (!isClosed && !isClosingSoon && offers.length === 0) {
+    return null;
+  }
 
   const handleCopyPromo = (code) => {
     if (!code || !navigator.clipboard) return;
@@ -54,10 +56,6 @@ export const ShopStatusAndOffersBar = ({
                 (isHindi
                   ? `दुकान का समय: ${shop.opening_time || '09:00'} - ${shop.closing_time || '21:00'}`
                   : `Opening hours: ${shop.opening_time || '09:00'} - ${shop.closing_time || '21:00'}`)}
-              {' — '}
-              {isHindi
-                ? 'आप कैटलॉग देख सकते हैं व सामान सेव कर सकते हैं, पर लाइव रिज़र्वेशन दुकान खुलने पर ही संभव होगा।'
-                : 'You can browse & wishlist items, but live reservations will resume when the store opens.'}
             </span>
           </div>
         </div>
@@ -71,40 +69,25 @@ export const ShopStatusAndOffersBar = ({
             <span style={{ display: 'block', opacity: 0.9, marginTop: '2px', fontSize: '0.78rem' }}>
               {shop.status_message ||
                 (isHindi
-                  ? `दुकान ${shop.closing_time || '21:00'} पर बंद हो जाएगी। तुरंत पिकअप हेतु अभी रिज़र्व करें!`
-                  : `Store closes at ${shop.closing_time || '21:00'}. Reserve now for fast pickup!`)}
+                  ? `दुकान ${shop.closing_time || '21:00'} पर बंद हो जाएगी।`
+                  : `Store closes at ${shop.closing_time || '21:00'}.`)}
             </span>
           </div>
         </div>
       )}
 
-      <div className="storefront-utility-strip">
-        <button
-          type="button"
-          onClick={onCompareNearby}
-          className="storefront-utility-pill storefront-utility-pill--compare"
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: 750 }}>
-            <Sparkles size={15} color="var(--color-primary)" />
-            <span>
-              {isHindi ? 'पास की दुकानों से दाम तुलना करें' : 'Compare with nearby stores'}
-            </span>
-          </span>
-          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--color-primary)' }}>
-            {isHindi ? 'तुलना ➔' : 'Compare ➔'}
-          </span>
-        </button>
-
-        {offers.length > 0 && (
+      {offers.length > 0 && (
+        <div style={{ margin: '8px 0 10px' }}>
           <button
             type="button"
             onClick={() => setShowOffersExpanded((prev) => !prev)}
             className="storefront-utility-pill storefront-utility-pill--offers"
+            style={{ width: '100%' }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: 800 }}>
               <Tag size={15} />
               <span>
-                {isHindi ? `${offers.length} विशेष ऑफर` : `${offers.length} Store Offers`}
+                {isHindi ? `${offers.length} विशेष ऑफर उपलब्ध` : `${offers.length} Store Offers Available`}
               </span>
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 800 }}>
@@ -119,118 +102,117 @@ export const ShopStatusAndOffersBar = ({
               )}
             </span>
           </button>
-        )}
-      </div>
 
-      {offers.length > 0 && showOffersExpanded && (
-        <div className="storefront-scroll-row" style={{ marginBottom: '12px', gap: '10px' }}>
-          {offers.map((offer) => {
-            const isFlat = offer.discount_type === 'flat';
-            const hasMinOrder = Number(offer.min_order_amount || 0) > 0;
-            const hasPromo = Boolean(offer.promo_code);
+          {showOffersExpanded && (
+            <div className="storefront-scroll-row" style={{ marginTop: '8px', gap: '10px' }}>
+              {offers.map((offer) => {
+                const isFlat = offer.discount_type === 'flat';
+                const hasMinOrder = Number(offer.min_order_amount || 0) > 0;
+                const hasPromo = Boolean(offer.promo_code);
 
-            return (
-              <div
-                key={offer.id}
-                style={{
-                  flex: '0 0 min(275px, 80vw)',
-                  background: 'var(--bg-card, #ffffff)',
-                  borderRadius: 'var(--radius-lg, 16px)',
-                  border: '1px solid var(--border-subtle, #e7eaf0)',
-                  boxShadow: 'var(--shadow-sm)',
-                  padding: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  position: 'relative',
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: '3px',
-                    background: 'linear-gradient(90deg, var(--color-primary) 0%, #7c3aed 50%, #db2777 100%)',
-                  }}
-                />
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span
+                return (
+                  <div
+                    key={offer.id}
+                    style={{
+                      flex: '0 0 min(275px, 80vw)',
+                      background: 'var(--bg-card, #ffffff)',
+                      borderRadius: 'var(--radius-lg, 16px)',
+                      border: '1px solid var(--border-subtle, #e7eaf0)',
+                      boxShadow: 'var(--shadow-sm)',
+                      padding: '14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
                       style={{
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
-                        padding: '3px 8px',
-                        borderRadius: 'var(--radius-full)',
-                        backgroundColor: 'var(--color-danger-light)',
-                        color: 'var(--color-danger-text)',
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: '3px',
+                        background: 'linear-gradient(90deg, var(--color-primary) 0%, #7c3aed 50%, #db2777 100%)',
                       }}
-                    >
-                      {isFlat
-                        ? (isHindi ? `₹${offer.discount_value} की छूट` : `FLAT ₹${offer.discount_value} OFF`)
-                        : `${offer.discount_value}% OFF`}
-                    </span>
-                    {offer.valid_day && (
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                        {offer.valid_day}
-                      </span>
-                    )}
-                  </div>
-                  <h4 style={{ margin: '0 0 4px', fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    {offer.title}
-                  </h4>
-                  {offer.description && (
-                    <p style={{ margin: '0 0 8px', fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                      {offer.description}
-                    </p>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '8px' }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                    {hasMinOrder
-                      ? (isHindi ? `न्यूनतम ऑर्डर ₹${offer.min_order_amount}` : `Min order ₹${offer.min_order_amount}`)
-                      : (isHindi ? 'कोई न्यूनतम ऑर्डर नहीं' : 'No min order')}
-                  </span>
-
-                  {hasPromo && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCopyPromo(offer.promo_code);
-                      }}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--color-primary)',
-                        backgroundColor: copiedPromo === offer.promo_code ? 'var(--color-success)' : 'var(--color-primary-light)',
-                        color: copiedPromo === offer.promo_code ? '#ffffff' : 'var(--color-primary)',
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        flexShrink: 0,
-                      }}
-                      title={isHindi ? 'कूपन कोड कॉपी करें' : 'Copy Coupon Code'}
-                    >
-                      {copiedPromo === offer.promo_code ? (
-                        <>✓ {isHindi ? 'कॉपी हो गया' : 'Copied'}</>
-                      ) : (
-                        <>
-                          <Tag size={11} /> {offer.promo_code}
-                        </>
+                    />
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            padding: '3px 8px',
+                            borderRadius: 'var(--radius-full)',
+                            backgroundColor: 'var(--color-danger-light)',
+                            color: 'var(--color-danger-text)',
+                          }}
+                        >
+                          {isFlat
+                            ? (isHindi ? `₹${offer.discount_value} की छूट` : `FLAT ₹${offer.discount_value} OFF`)
+                            : `${offer.discount_value}% OFF`}
+                        </span>
+                        {offer.valid_day && (
+                          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                            {offer.valid_day}
+                          </span>
+                        )}
+                      </div>
+                      <h4 style={{ margin: '0 0 4px', fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        {offer.title}
+                      </h4>
+                      {offer.description && (
+                        <p style={{ margin: '0 0 8px', fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                          {offer.description}
+                        </p>
                       )}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                        {hasMinOrder
+                          ? (isHindi ? `न्यूनतम ऑर्डर ₹${offer.min_order_amount}` : `Min order ₹${offer.min_order_amount}`)
+                          : (isHindi ? 'कोई न्यूनतम ऑर्डर नहीं' : 'No min order')}
+                      </span>
+
+                      {hasPromo && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopyPromo(offer.promo_code);
+                          }}
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--color-primary)',
+                            backgroundColor: copiedPromo === offer.promo_code ? 'var(--color-success)' : 'var(--color-primary-light)',
+                            color: copiedPromo === offer.promo_code ? '#ffffff' : 'var(--color-primary)',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {copiedPromo === offer.promo_code ? (
+                            <>✓ {isHindi ? 'कॉपी हो गया' : 'Copied'}</>
+                          ) : (
+                            <>
+                              <Tag size={11} /> {offer.promo_code}
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </>
