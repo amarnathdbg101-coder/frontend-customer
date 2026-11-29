@@ -1,5 +1,5 @@
-// ShopSilo Customer PWA Service Worker (v3)
-const CACHE_NAME = 'shopsilo-pwa-v3';
+// ShopSilo Customer PWA Service Worker (v5 - Auto-Bypass Cache on Deployment)
+const CACHE_NAME = 'shopsilo-pwa-v5';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -29,6 +29,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -49,12 +55,19 @@ self.addEventListener('fetch', (event) => {
   // HTML Page Navigation: Always perform Network-First without caching old HTML
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/index.html'))
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            return networkResponse;
+          }
+          return caches.match('/index.html');
+        })
+        .catch(() => caches.match('/index.html'))
     );
     return;
   }
 
-  // JS Chunks and Static Assets: Network-first strategy
+  // JS Chunks and Static Assets: Network-first strategy with fallback
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
