@@ -741,3 +741,148 @@
   border-color: var(--color-primary, #4f46e5);
   color: #ffffff;
 }
+
+/* ==========================================================================
+   Compact Dashboard-Style Store Header (Clean & Simple)
+   ========================================================================== */
+.compact-store-card {
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-subtle, #e7eaf0);
+  border-radius: var(--radius-card, 18px);
+  box-shadow: var(--shadow-sm);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.compact-store-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.compact-store-logo-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, #e7eaf0);
+  background-color: var(--bg-surface-subtle, #f8f9fc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.compact-store-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.compact-store-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.compact-store-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.compact-store-name {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--text-primary, #182230);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.02em;
+}
+
+.compact-store-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #536174);
+}
+
+.compact-store-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 750;
+  font-size: 0.7rem;
+}
+
+.compact-store-status.is-open {
+  background-color: var(--color-success-light, #dcfce7);
+  color: var(--color-success-text, #15803d);
+}
+
+.compact-store-status.is-closing {
+  background-color: var(--color-warning-light, #fef3c7);
+  color: var(--color-warning-text, #92400e);
+}
+
+.compact-store-status.is-closed {
+  background-color: var(--color-danger-light, #fee2e2);
+  color: var(--color-danger-text, #991b1b);
+}
+
+.compact-store-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 650;
+  color: var(--text-primary, #182230);
+}
+
+.compact-store-meta-muted {
+  color: var(--text-muted, #778398);
+  font-weight: 500;
+}
+
+.compact-store-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.compact-store-offer-strip {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background-color: #fff1f2;
+  color: #be123c;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-theme="dark"] .compact-store-card {
+  background-color: var(--bg-surface, #1e293b);
+  border-color: var(--border-subtle, #334155);
+}
+
+[data-theme="dark"] .compact-store-logo-btn {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .compact-store-name,
+[data-theme="dark"] .compact-store-meta-item {
+  color: #f1f5f9;
+}

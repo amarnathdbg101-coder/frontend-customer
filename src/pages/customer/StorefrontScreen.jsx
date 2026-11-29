@@ -31,7 +31,7 @@ import { useSaved } from '../../context/SavedContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useLocation } from '../../context/LocationContext';
 import { ProductCard } from '../../components/cards/ProductCard';
-import { ShopProfileHeader } from '../../components/shop/ShopProfileHeader';
+import { CompactStoreHeader } from '../../components/shop/CompactStoreHeader';
 import { ShopStatusAndOffersBar } from '../../components/shop/ShopStatusAndOffersBar';
 import { StorefrontCatalogToolbar } from '../../components/shop/StorefrontCatalogToolbar';
 import { ProductDetailModal } from '../../components/common/ProductDetailModal';
@@ -143,8 +143,8 @@ export const StorefrontScreen = () => {
 
   const debouncedSearch = useDebounce(searchTerm, 250);
 
-  // Curated Aisles Discovery Mode vs All Products Grid Mode
-  const [browseMode, setBrowseMode] = useState('aisles'); // 'aisles' | 'grid'
+  // Curated Aisles Discovery Mode vs All Products Grid Mode (default clean dashboard grid)
+  const [browseMode, setBrowseMode] = useState('grid'); // 'grid' | 'aisles'
   const [activeShelf, setActiveShelf] = useState(null); // When user clicks "View All" on any shelf
 
   // Autocomplete Suggestions & Recent Searches States (Storefront Scoped)
@@ -800,6 +800,26 @@ export const StorefrontScreen = () => {
         icon: <Info size={16} color="#0284c7" />,
         onClick: () => setShowShopDetailModal(true),
       },
+      {
+        id: 'barcode',
+        label: isHindi ? 'बारकोड / SKU से खोजें' : 'Barcode / SKU Search',
+        icon: <Barcode size={16} color="var(--color-primary, #4f46e5)" />,
+        onClick: handleBarcodePrompt,
+      },
+      {
+        id: 'view_mode',
+        label: browseMode === 'aisles'
+          ? (isHindi ? 'ग्रिड व्यू में देखें' : 'Switch to Grid View')
+          : (isHindi ? 'शेल्व्स व्यू में देखें' : 'Switch to Aisles View'),
+        icon: <LayoutGrid size={16} color="var(--color-primary, #4f46e5)" />,
+        onClick: () => setBrowseMode((prev) => (prev === 'aisles' ? 'grid' : 'aisles')),
+      },
+      {
+        id: 'compare',
+        label: isHindi ? 'पास की दुकानों से तुलना' : 'Compare Nearby Stores',
+        icon: <Sparkles size={16} color="#7c3aed" />,
+        onClick: () => navigate(`/explore?search=${encodeURIComponent(shop.category || shop.name || '')}&compare=true`),
+      },
       ...(shop.phone
         ? [
             {
@@ -836,33 +856,23 @@ export const StorefrontScreen = () => {
         },
       },
     ];
-  }, [shop, isHindi, slug, loadShopAndProducts]);
+  }, [shop, isHindi, slug, loadShopAndProducts, browseMode, handleBarcodePrompt, navigate]);
 
   return (
     <AppLayout
       title={shop?.name || t('nav.explore')}
       showBack={true}
-      rightAction={
-        shop ? (
-          <OverflowMenu
-            items={storefrontMenuItems}
-            ariaLabel={isHindi ? 'दुकान विकल्प' : 'Store options'}
-          />
-        ) : null
-      }
     >
-      {/* 1. Premium Google Maps Inspired Shop Profile & Trust Architecture */}
+      {/* 1. Clean Dashboard-Style Store Header (All secondary options tucked in ⋮ menu) */}
       {shop && (
-        <ShopProfileHeader
+        <CompactStoreHeader
           shop={shop}
           productsCount={totalProductCount || products.length}
+          offersCount={offers.length}
           coords={coords}
-          defaultDetailsOpen={false}
-          onBrowseProducts={() => {
-            const el = document.getElementById('shop-products-section');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-          onShare={() => setShowShopDetailModal(true)}
+          isHindi={isHindi}
+          menuItems={storefrontMenuItems}
+          onOpenStoreInfo={() => setShowShopDetailModal(true)}
         />
       )}
 

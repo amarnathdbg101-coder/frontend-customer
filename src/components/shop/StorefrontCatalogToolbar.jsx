@@ -103,16 +103,6 @@ export const StorefrontCatalogToolbar = ({
 
         <button
           type="button"
-          onClick={onBarcodePrompt}
-          title={isHindi ? 'बारकोड / SKU से खोजें' : 'Scan or Enter Barcode / SKU'}
-          className="storefront-icon-btn"
-          aria-label={isHindi ? 'बारकोड खोजें' : 'Barcode search'}
-        >
-          <Barcode size={18} />
-        </button>
-
-        <button
-          type="button"
           onClick={onVoiceSearch}
           title={isListening ? (isHindi ? 'सुन रहे हैं... रोकें' : 'Listening... click to stop') : (isHindi ? 'बोलकर खोजें' : 'Voice Search')}
           className={`storefront-icon-btn ${isListening ? 'storefront-icon-btn--listening' : ''}`}
@@ -270,9 +260,30 @@ export const StorefrontCatalogToolbar = ({
             </div>
           )}
 
-          {/* Compare with nearby stores subtle link */}
-          {onCompareNearby && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '4px', borderTop: '1px solid var(--border-subtle)' }}>
+          {/* Barcode & Compare with nearby stores subtle actions */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)', gap: '8px', flexWrap: 'wrap' }}>
+            {onBarcodePrompt && (
+              <button
+                type="button"
+                onClick={onBarcodePrompt}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <Barcode size={14} color="var(--color-primary)" />
+                {isHindi ? 'बारकोड / SKU स्कैन' : 'Barcode / SKU Search'}
+              </button>
+            )}
+            {onCompareNearby && (
               <button
                 type="button"
                 onClick={onCompareNearby}
@@ -286,10 +297,10 @@ export const StorefrontCatalogToolbar = ({
                   padding: 0,
                 }}
               >
-                {isHindi ? 'पास की दुकानों से दाम तुलना करें ➔' : 'Compare prices with nearby stores ➔'}
+                {isHindi ? 'पास की दुकानों से तुलना ➔' : 'Compare nearby stores ➔'}
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
