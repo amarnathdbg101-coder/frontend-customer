@@ -114,6 +114,7 @@ export const StorefrontScreen = () => {
   const [offers, setOffers] = useState([]);
   const [loadingOffers, setLoadingOffers] = useState(false);
   const [copiedPromo, setCopiedPromo] = useState('');
+  const [showOffersExpanded, setShowOffersExpanded] = useState(false);
 
   // Infinite Scroll & Pagination States
   const [page, setPage] = useState(1);
@@ -904,352 +905,341 @@ export const StorefrontScreen = () => {
         </div>
       )}
 
-      {/* 1.2. USP COMPARISON CTA CARD (Reinforces ShopSilo's Unique Value Proposition) */}
+      {/* 1.2. USP COMPARISON BAR (Ultra-Clean 1-Line Trigger) */}
       {shop && (
         <div
+          onClick={() => navigate(`/explore?search=${encodeURIComponent(shop.category || shop.name || '')}&compare=true`)}
           style={{
-            margin: '14px 0',
-            padding: '14px 16px',
-            backgroundColor: 'var(--bg-surface, #ffffff)',
-            border: '1.5px solid var(--border-subtle, #e2e8f0)',
-            borderRadius: '16px',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
+            margin: '10px 0',
+            padding: '10px 14px',
+            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
+            border: '1px solid var(--border-subtle, #e2e8f0)',
+            borderRadius: '12px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '12px',
-            flexWrap: 'wrap',
+            cursor: 'pointer',
+            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.02)',
           }}
         >
-          <div style={{ flex: 1, minWidth: '220px' }}>
-            <div style={{ fontSize: '0.90rem', fontWeight: 800, color: 'var(--text-primary, #0f172a)', lineHeight: 1.3 }}>
-              {isHindi ? 'इस दुकान के दामों की तुलना अन्य पास की दुकानों से करें' : 'Compare this shop\'s prices with other nearby stores'}
-            </div>
-            <div style={{ fontSize: '0.76rem', color: 'var(--color-success-text, #15803d)', fontWeight: 700, marginTop: '3px' }}>
-              💰 {isHindi ? 'रिज़र्व करने से पहले अपनी बचत सुनिश्चित करें' : 'Save money before reserving'}
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
+            <Sparkles size={15} color="#2563eb" />
+            <span>
+              {isHindi
+                ? 'पास की अन्य दुकानों से दामों की तुलना करें'
+                : 'Compare prices with nearby stores'}
+            </span>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              navigate(`/explore?search=${encodeURIComponent(shop.category || shop.name || '')}&compare=true`);
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: 'var(--color-primary, #4f46e5)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '12px',
-              padding: '10px 16px',
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              boxShadow: '0 3px 10px rgba(79, 70, 229, 0.25)',
-              transition: 'all 0.15s ease',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <Sparkles size={15} />
-            <span>{isHindi ? 'पास की दुकानों से तुलना करें' : 'Compare Nearby Shops'}</span>
-          </button>
+          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#2563eb' }}>
+            {isHindi ? 'तुलना करें ➔' : 'Compare ➔'}
+          </span>
         </div>
       )}
 
-      {/* 1b. Live Day-Wise Offers & Deals Banner Carousel (<15ms Real-Time Push) */}
+      {/* 1b. Live Day-Wise Offers & Deals Banner Carousel (Smart Collapsible Disclosure) */}
       {offers && offers.length > 0 && (
-        <div style={{ marginBottom: '14px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '8px',
-              padding: '0 2px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '22px',
-                  height: '22px',
-                  borderRadius: '50%',
-                  backgroundColor: '#fee2e2',
-                  color: '#dc2626',
-                }}
-              >
-                <Sparkles size={13} />
-              </span>
-              <span
-                style={{
-                  fontSize: '0.85rem',
-                  fontWeight: 800,
-                  color: 'var(--text-primary, #0f172a)',
-                  letterSpacing: '-0.01em',
-                }}
-              >
-                {isHindi ? 'दुकान के लाइव ऑफर्स व छूट' : 'Live Store Offers & Deals'}
-              </span>
-              <span
-                style={{
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                  backgroundColor: '#dcfce7',
-                  color: '#166534',
-                  padding: '2px 7px',
-                  borderRadius: '12px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <span
-                  style={{
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    backgroundColor: '#16a34a',
-                    display: 'inline-block',
-                  }}
-                />
-                LIVE
-              </span>
-            </div>
-
-            <span
+        <div style={{ marginBottom: '12px' }}>
+          {!showOffersExpanded ? (
+            <div
+              onClick={() => setShowOffersExpanded(true)}
               style={{
-                fontSize: '0.72rem',
-                color: 'var(--text-secondary, #64748b)',
-                fontWeight: 600,
+                padding: '10px 14px',
+                backgroundColor: '#fff1f2',
+                border: '1px solid #fecdd3',
+                borderRadius: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                cursor: 'pointer',
               }}
             >
-              {offers.length} {offers.length === 1 ? (isHindi ? 'ऑफर' : 'Offer') : (isHindi ? 'ऑफ़र' : 'Offers')}
-            </span>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              gap: '10px',
-              overflowX: 'auto',
-              scrollSnapType: 'x mandatory',
-              paddingBottom: '4px',
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
-              WebkitOverflowScrolling: 'touch',
-            }}
-          >
-            {offers.map((offer) => {
-              const isFlat = offer.discount_type === 'flat';
-              const hasMinOrder = Number(offer.min_order_amount || 0) > 0;
-              const hasPromo = Boolean(offer.promo_code);
-
-              return (
-                <div
-                  key={offer.id}
-                  style={{
-                    flex: '0 0 min(280px, 82vw)',
-                    scrollSnapAlign: 'start',
-                    background: 'linear-gradient(135deg, var(--bg-card, #ffffff) 0%, var(--bg-surface-subtle, #f8fafc) 100%)',
-                    borderRadius: '16px',
-                    border: '1.5px solid var(--border-subtle, #e2e8f0)',
-                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.04)',
-                    padding: '14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    position: 'relative',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 800, color: '#e11d48' }}>
+                <Sparkles size={15} color="#e11d48" />
+                <span>
+                  {isHindi
+                    ? `🔥 इस दुकान में ${offers.length} ऑफर उपलब्ध हैं`
+                    : `🔥 ${offers.length} Special Store Offers Available`}
+                </span>
+              </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#e11d48', textDecoration: 'underline' }}>
+                {isHindi ? 'ऑफर देखें ⬇' : 'View Offers ⬇'}
+              </span>
+            </div>
+          ) : (
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '8px',
+                  padding: '0 2px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span
                     style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: '3px',
-                      background: 'linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #db2777 100%)',
-                    }}
-                  />
-
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '6px',
-                        marginBottom: '8px',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: '0.72rem',
-                          fontWeight: 800,
-                          color: '#ffffff',
-                          backgroundColor: '#16a34a',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          letterSpacing: '-0.01em',
-                        }}
-                      >
-                        {offer.discount_text || (isFlat ? `₹${offer.discount_value} OFF` : `${offer.discount_value}% OFF`)}
-                      </span>
-
-                      {offer.banner_tag && (
-                        <span
-                          style={{
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            color: '#2563eb',
-                            backgroundColor: '#eff6ff',
-                            padding: '3px 8px',
-                            borderRadius: '6px',
-                            border: '1px solid #bfdbfe',
-                          }}
-                        >
-                          {offer.banner_tag}
-                        </span>
-                      )}
-
-                      {offer.applicable_days && offer.applicable_days !== 'all' && (
-                        <span
-                          style={{
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            color: '#7c3aed',
-                            backgroundColor: '#f5f3ff',
-                            padding: '3px 8px',
-                            borderRadius: '6px',
-                            border: '1px solid #ddd6fe',
-                          }}
-                        >
-                          📅 {offer.applicable_days}
-                        </span>
-                      )}
-                    </div>
-
-                    <h4
-                      style={{
-                        fontSize: '0.92rem',
-                        fontWeight: 800,
-                        margin: '0 0 4px 0',
-                        color: 'var(--text-primary, #0f172a)',
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      {offer.title}
-                    </h4>
-
-                    {offer.description && (
-                      <p
-                        style={{
-                          fontSize: '0.75rem',
-                          color: 'var(--text-secondary, #64748b)',
-                          margin: '0 0 10px 0',
-                          lineHeight: 1.35,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {offer.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginTop: '8px',
-                      paddingTop: '8px',
-                      borderTop: '1px dashed var(--border-subtle, #e2e8f0)',
-                      gap: '6px',
+                      justifyContent: 'center',
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      backgroundColor: '#fee2e2',
+                      color: '#dc2626',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      {hasMinOrder && (
-                        <span
+                    <Sparkles size={13} />
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.85rem',
+                      fontWeight: 800,
+                      color: 'var(--text-primary, #0f172a)',
+                      letterSpacing: '-0.01em',
+                    }}
+                  >
+                    {isHindi ? 'दुकान के लाइव ऑफर्स व छूट' : 'Live Store Offers & Deals'}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOffersExpanded(false)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    fontSize: '0.74rem',
+                    color: 'var(--text-secondary, #64748b)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  {isHindi ? 'छुपाएं ⬆' : 'Hide ⬆'}
+                </button>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '10px',
+                  overflowX: 'auto',
+                  scrollSnapType: 'x mandatory',
+                  paddingBottom: '4px',
+                  scrollbarWidth: 'none',
+                  msOverflowStyle: 'none',
+                  WebkitOverflowScrolling: 'touch',
+                }}
+              >
+                {offers.map((offer) => {
+                  const isFlat = offer.discount_type === 'flat';
+                  const hasMinOrder = Number(offer.min_order_amount || 0) > 0;
+                  const hasPromo = Boolean(offer.promo_code);
+
+                  return (
+                    <div
+                      key={offer.id}
+                      style={{
+                        flex: '0 0 min(280px, 82vw)',
+                        scrollSnapAlign: 'start',
+                        background: 'linear-gradient(135deg, var(--bg-card, #ffffff) 0%, var(--bg-surface-subtle, #f8fafc) 100%)',
+                        borderRadius: '16px',
+                        border: '1.5px solid var(--border-subtle, #e2e8f0)',
+                        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.04)',
+                        padding: '14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        position: 'relative',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: '3px',
+                          background: 'linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #db2777 100%)',
+                        }}
+                      />
+
+                      <div>
+                        <div
                           style={{
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            color: 'var(--text-secondary, #64748b)',
-                            backgroundColor: 'var(--bg-surface, #f1f5f9)',
-                            padding: '2px 6px',
-                            borderRadius: '4px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '6px',
+                            marginBottom: '8px',
                           }}
                         >
-                          Min ₹{Number(offer.min_order_amount).toFixed(0)}
-                        </span>
-                      )}
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              color: '#ffffff',
+                              backgroundColor: '#16a34a',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              letterSpacing: '-0.01em',
+                            }}
+                          >
+                            {offer.discount_text || (isFlat ? `₹${offer.discount_value} OFF` : `${offer.discount_value}% OFF`)}
+                          </span>
 
-                      <span
-                        style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 600,
-                          color: '#0284c7',
-                          backgroundColor: '#f0f9ff',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        {offer.applicable_days === 'all' || !offer.applicable_days
-                          ? (isHindi ? '📅 सभी दिन' : '📅 All Days')
-                          : `📅 ${offer.applicable_days.split(',').join(', ')}`}
-                      </span>
-                    </div>
+                          {offer.banner_tag && (
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                color: '#2563eb',
+                                backgroundColor: '#eff6ff',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
+                                border: '1px solid #bfdbfe',
+                              }}
+                            >
+                              {offer.banner_tag}
+                            </span>
+                          )}
 
-                    {hasPromo && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (navigator.clipboard) {
-                            navigator.clipboard.writeText(offer.promo_code);
-                            setCopiedPromo(offer.promo_code);
-                            setTimeout(() => setCopiedPromo(''), 2000);
-                          }
-                        }}
-                        style={{
-                          padding: '4px 9px',
-                          borderRadius: '6px',
-                          border: '1px solid #93c5fd',
-                          backgroundColor: copiedPromo === offer.promo_code ? '#16a34a' : '#eff6ff',
-                          color: copiedPromo === offer.promo_code ? '#ffffff' : '#1d4ed8',
-                          fontSize: '0.72rem',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          transition: 'all 0.15s ease',
-                          flexShrink: 0,
-                        }}
-                        title={isHindi ? 'कूपन कोड कॉपी करें' : 'Copy Coupon Code'}
-                      >
-                        {copiedPromo === offer.promo_code ? (
-                          <>✓ {isHindi ? 'कॉपी हो गया' : 'Copied'}</>
-                        ) : (
-                          <>
-                            <Tag size={11} /> {offer.promo_code}
-                          </>
+                          {offer.applicable_days && offer.applicable_days !== 'all' && (
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                color: '#7c3aed',
+                                backgroundColor: '#f5f3ff',
+                                padding: '3px 8px',
+                                borderRadius: '6px',
+                                border: '1px solid #ddd6fe',
+                              }}
+                            >
+                              📅 {offer.applicable_days}
+                            </span>
+                          )}
+                        </div>
+
+                        <h4
+                          style={{
+                            fontSize: '0.92rem',
+                            fontWeight: 800,
+                            margin: '0 0 4px 0',
+                            color: 'var(--text-primary, #0f172a)',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {offer.title}
+                        </h4>
+
+                        {offer.description && (
+                          <p
+                            style={{
+                              fontSize: '0.75rem',
+                              color: 'var(--text-secondary, #64748b)',
+                              margin: '0 0 10px 0',
+                              lineHeight: 1.35,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {offer.description}
+                          </p>
                         )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginTop: '8px',
+                          paddingTop: '8px',
+                          borderTop: '1px dashed var(--border-subtle, #e2e8f0)',
+                          gap: '6px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          {hasMinOrder && (
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                color: 'var(--text-secondary, #64748b)',
+                                backgroundColor: 'var(--bg-surface, #f1f5f9)',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                              }}
+                            >
+                              Min ₹{Number(offer.min_order_amount).toFixed(0)}
+                            </span>
+                          )}
+
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 600,
+                              color: '#0284c7',
+                              backgroundColor: '#f0f9ff',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                            }}
+                          >
+                            {offer.applicable_days === 'all' || !offer.applicable_days
+                              ? (isHindi ? '📅 सभी दिन' : '📅 All Days')
+                              : `📅 ${offer.applicable_days.split(',').join(', ')}`}
+                          </span>
+                        </div>
+
+                        {hasPromo && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (navigator.clipboard) {
+                                navigator.clipboard.writeText(offer.promo_code);
+                                setCopiedPromo(offer.promo_code);
+                                setTimeout(() => setCopiedPromo(''), 2000);
+                              }
+                            }}
+                            style={{
+                              padding: '4px 9px',
+                              borderRadius: '6px',
+                              border: '1px solid #93c5fd',
+                              backgroundColor: copiedPromo === offer.promo_code ? '#16a34a' : '#eff6ff',
+                              color: copiedPromo === offer.promo_code ? '#ffffff' : '#1d4ed8',
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              transition: 'all 0.15s ease',
+                              flexShrink: 0,
+                            }}
+                            title={isHindi ? 'कूपन कोड कॉपी करें' : 'Copy Coupon Code'}
+                          >
+                            {copiedPromo === offer.promo_code ? (
+                              <>✓ {isHindi ? 'कॉपी हो गया' : 'Copied'}</>
+                            ) : (
+                              <>
+                                <Tag size={11} /> {offer.promo_code}
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
