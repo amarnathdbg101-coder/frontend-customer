@@ -32,6 +32,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useLocation } from '../../context/LocationContext';
 import { ProductCard } from '../../components/cards/ProductCard';
 import { ShopProfileHeader } from '../../components/shop/ShopProfileHeader';
+import { ShopStatusAndOffersBar } from '../../components/shop/ShopStatusAndOffersBar';
+import { StorefrontCatalogToolbar } from '../../components/shop/StorefrontCatalogToolbar';
 import { ProductDetailModal } from '../../components/common/ProductDetailModal';
 import { ShopDetailModal } from '../../components/common/ShopDetailModal';
 import { useInlineVoiceSearch } from '../../hooks/useInlineVoiceSearch';
@@ -113,8 +115,25 @@ export const StorefrontScreen = () => {
   // Live Storefront Offers States
   const [offers, setOffers] = useState([]);
   const [loadingOffers, setLoadingOffers] = useState(false);
-  const [copiedPromo, setCopiedPromo] = useState('');
-  const [showOffersExpanded, setShowOffersExpanded] = useState(false);
+
+  const openProductDetail = useCallback(
+    (p) => {
+      const enriched = {
+        ...p,
+        shop_name: p.shop_name || shop?.name,
+        shop_slug: p.shop_slug || shop?.slug,
+        shop_address: p.shop_address || shop?.address,
+        shop_city: p.shop_city || shop?.city,
+        shop_phone: p.shop_phone || shop?.phone,
+        shop_latitude: p.shop_latitude || shop?.latitude,
+        shop_longitude: p.shop_longitude || shop?.longitude,
+      };
+      navigate(`/shop/${shop?.slug || p.shop_slug || 'store'}/product/${p.id}`, {
+        state: { product: enriched, shop },
+      });
+    },
+    [navigate, shop]
+  );
 
   // Infinite Scroll & Pagination States
   const [page, setPage] = useState(1);
@@ -846,423 +865,20 @@ export const StorefrontScreen = () => {
         />
       )}
 
-      {/* 1.1 Store Live Timing Warning / Notice Banner */}
-      {shop && (shop.live_status === 'CLOSED' || shop.live_status === 'WEEKLY_OFF' || shop.is_open === false || shop.is_currently_open === false) && (
-        <div
-          role="alert"
-          style={{
-            margin: '12px 0',
-            padding: '12px 16px',
-            backgroundColor: shop.live_status === 'WEEKLY_OFF' ? '#faf5ff' : '#fef2f2',
-            border: shop.live_status === 'WEEKLY_OFF' ? '1.5px solid #e9d5ff' : '1.5px solid #fecaca',
-            borderRadius: '14px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            color: shop.live_status === 'WEEKLY_OFF' ? '#6b21a8' : '#991b1b',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-          }}
-        >
-          <Clock size={20} style={{ flexShrink: 0 }} />
-          <div style={{ flex: 1, fontSize: '0.82rem', lineHeight: 1.4 }}>
-            <strong>
-              {shop.live_status === 'WEEKLY_OFF'
-                ? (isHindi ? 'आज दुकान की साप्ताहिक छुट्टी है' : 'Store is on weekly off today')
-                : (isHindi ? 'दुकान अभी बंद है' : 'Store is currently closed')}
-            </strong>
-            <span style={{ display: 'block', opacity: 0.9, marginTop: '2px', fontSize: '0.78rem' }}>
-              {shop.status_message || (isHindi ? `दुकान का समय: ${shop.opening_time || '09:00'} - ${shop.closing_time || '21:00'}` : `Opening hours: ${shop.opening_time || '09:00'} - ${shop.closing_time || '21:00'}`)}
-              {' — '}
-              {isHindi ? 'आप कैटलॉग देख सकते हैं व सामान सेव कर सकते हैं, पर लाइव रिज़र्वेशन दुकान खुलने पर ही संभव होगा।' : 'You can browse & wishlist items, but live reservations will resume when the store opens.'}
-            </span>
-          </div>
-        </div>
-      )}
+      {/* 1.1 Store Live Status, Compare Nearby & Offers Strip */}
+      <ShopStatusAndOffersBar
+        shop={shop}
+        offers={offers}
+        onCompareNearby={() => navigate(`/explore?search=${encodeURIComponent(shop?.category || shop?.name || '')}&compare=true`)}
+        isHindi={isHindi}
+      />
 
-      {shop && shop.live_status === 'CLOSING_SOON' && (
-        <div
-          role="status"
-          style={{
-            margin: '12px 0',
-            padding: '12px 16px',
-            backgroundColor: '#fffbeb',
-            border: '1.5px solid #fde68a',
-            borderRadius: '14px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            color: '#92400e',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-          }}
-        >
-          <Clock size={20} style={{ flexShrink: 0 }} />
-          <div style={{ flex: 1, fontSize: '0.82rem', lineHeight: 1.4 }}>
-            <strong>{isHindi ? 'दुकान जल्द ही बंद होने वाली है!' : 'Store is closing soon!'}</strong>
-            <span style={{ display: 'block', opacity: 0.9, marginTop: '2px', fontSize: '0.78rem' }}>
-              {shop.status_message || (isHindi ? `दुकान ${shop.closing_time || '21:00'} पर बंद हो जाएगी। तुरंत पिकअप हेतु अभी रिज़र्व करें!` : `Store closes at ${shop.closing_time || '21:00'}. Reserve now for fast pickup!`)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* 1.2. USP COMPARISON BAR (Ultra-Clean 1-Line Trigger) */}
-      {shop && (
-        <div
-          onClick={() => navigate(`/explore?search=${encodeURIComponent(shop.category || shop.name || '')}&compare=true`)}
-          style={{
-            margin: '10px 0',
-            padding: '10px 14px',
-            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-            border: '1px solid var(--border-subtle, #e2e8f0)',
-            borderRadius: '12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.02)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
-            <Sparkles size={15} color="#2563eb" />
-            <span>
-              {isHindi
-                ? 'पास की अन्य दुकानों से दामों की तुलना करें'
-                : 'Compare prices with nearby stores'}
-            </span>
-          </div>
-          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#2563eb' }}>
-            {isHindi ? 'तुलना करें ➔' : 'Compare ➔'}
-          </span>
-        </div>
-      )}
-
-      {/* 1b. Live Day-Wise Offers & Deals Banner Carousel (Smart Collapsible Disclosure) */}
-      {offers && offers.length > 0 && (
-        <div style={{ marginBottom: '12px' }}>
-          {!showOffersExpanded ? (
-            <div
-              onClick={() => setShowOffersExpanded(true)}
-              style={{
-                padding: '10px 14px',
-                backgroundColor: '#fff1f2',
-                border: '1px solid #fecdd3',
-                borderRadius: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 800, color: '#e11d48' }}>
-                <Sparkles size={15} color="#e11d48" />
-                <span>
-                  {isHindi
-                    ? `🔥 इस दुकान में ${offers.length} ऑफर उपलब्ध हैं`
-                    : `🔥 ${offers.length} Special Store Offers Available`}
-                </span>
-              </div>
-              <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#e11d48', textDecoration: 'underline' }}>
-                {isHindi ? 'ऑफर देखें ⬇' : 'View Offers ⬇'}
-              </span>
-            </div>
-          ) : (
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: '8px',
-                  padding: '0 2px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '22px',
-                      height: '22px',
-                      borderRadius: '50%',
-                      backgroundColor: '#fee2e2',
-                      color: '#dc2626',
-                    }}
-                  >
-                    <Sparkles size={13} />
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.85rem',
-                      fontWeight: 800,
-                      color: 'var(--text-primary, #0f172a)',
-                      letterSpacing: '-0.01em',
-                    }}
-                  >
-                    {isHindi ? 'दुकान के लाइव ऑफर्स व छूट' : 'Live Store Offers & Deals'}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowOffersExpanded(false)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    fontSize: '0.74rem',
-                    color: 'var(--text-secondary, #64748b)',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                  }}
-                >
-                  {isHindi ? 'छुपाएं ⬆' : 'Hide ⬆'}
-                </button>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '10px',
-                  overflowX: 'auto',
-                  scrollSnapType: 'x mandatory',
-                  paddingBottom: '4px',
-                  scrollbarWidth: 'none',
-                  msOverflowStyle: 'none',
-                  WebkitOverflowScrolling: 'touch',
-                }}
-              >
-                {offers.map((offer) => {
-                  const isFlat = offer.discount_type === 'flat';
-                  const hasMinOrder = Number(offer.min_order_amount || 0) > 0;
-                  const hasPromo = Boolean(offer.promo_code);
-
-                  return (
-                    <div
-                      key={offer.id}
-                      style={{
-                        flex: '0 0 min(280px, 82vw)',
-                        scrollSnapAlign: 'start',
-                        background: 'linear-gradient(135deg, var(--bg-card, #ffffff) 0%, var(--bg-surface-subtle, #f8fafc) 100%)',
-                        borderRadius: '16px',
-                        border: '1.5px solid var(--border-subtle, #e2e8f0)',
-                        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.04)',
-                        padding: '14px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        position: 'relative',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: '3px',
-                          background: 'linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #db2777 100%)',
-                        }}
-                      />
-
-                      <div>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '6px',
-                            marginBottom: '8px',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
-                              color: '#ffffff',
-                              backgroundColor: '#16a34a',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              letterSpacing: '-0.01em',
-                            }}
-                          >
-                            {offer.discount_text || (isFlat ? `₹${offer.discount_value} OFF` : `${offer.discount_value}% OFF`)}
-                          </span>
-
-                          {offer.banner_tag && (
-                            <span
-                              style={{
-                                fontSize: '0.68rem',
-                                fontWeight: 700,
-                                color: '#2563eb',
-                                backgroundColor: '#eff6ff',
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                border: '1px solid #bfdbfe',
-                              }}
-                            >
-                              {offer.banner_tag}
-                            </span>
-                          )}
-
-                          {offer.applicable_days && offer.applicable_days !== 'all' && (
-                            <span
-                              style={{
-                                fontSize: '0.68rem',
-                                fontWeight: 700,
-                                color: '#7c3aed',
-                                backgroundColor: '#f5f3ff',
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                border: '1px solid #ddd6fe',
-                              }}
-                            >
-                              📅 {offer.applicable_days}
-                            </span>
-                          )}
-                        </div>
-
-                        <h4
-                          style={{
-                            fontSize: '0.92rem',
-                            fontWeight: 800,
-                            margin: '0 0 4px 0',
-                            color: 'var(--text-primary, #0f172a)',
-                            lineHeight: 1.3,
-                          }}
-                        >
-                          {offer.title}
-                        </h4>
-
-                        {offer.description && (
-                          <p
-                            style={{
-                              fontSize: '0.75rem',
-                              color: 'var(--text-secondary, #64748b)',
-                              margin: '0 0 10px 0',
-                              lineHeight: 1.35,
-                              display: '-webkit-box',
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            {offer.description}
-                          </p>
-                        )}
-                      </div>
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          marginTop: '8px',
-                          paddingTop: '8px',
-                          borderTop: '1px dashed var(--border-subtle, #e2e8f0)',
-                          gap: '6px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          {hasMinOrder && (
-                            <span
-                              style={{
-                                fontSize: '0.68rem',
-                                fontWeight: 700,
-                                color: 'var(--text-secondary, #64748b)',
-                                backgroundColor: 'var(--bg-surface, #f1f5f9)',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                              }}
-                            >
-                              Min ₹{Number(offer.min_order_amount).toFixed(0)}
-                            </span>
-                          )}
-
-                          <span
-                            style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 600,
-                              color: '#0284c7',
-                              backgroundColor: '#f0f9ff',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                            }}
-                          >
-                            {offer.applicable_days === 'all' || !offer.applicable_days
-                              ? (isHindi ? '📅 सभी दिन' : '📅 All Days')
-                              : `📅 ${offer.applicable_days.split(',').join(', ')}`}
-                          </span>
-                        </div>
-
-                        {hasPromo && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (navigator.clipboard) {
-                                navigator.clipboard.writeText(offer.promo_code);
-                                setCopiedPromo(offer.promo_code);
-                                setTimeout(() => setCopiedPromo(''), 2000);
-                              }
-                            }}
-                            style={{
-                              padding: '4px 9px',
-                              borderRadius: '6px',
-                              border: '1px solid #93c5fd',
-                              backgroundColor: copiedPromo === offer.promo_code ? '#16a34a' : '#eff6ff',
-                              color: copiedPromo === offer.promo_code ? '#ffffff' : '#1d4ed8',
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              transition: 'all 0.15s ease',
-                              flexShrink: 0,
-                            }}
-                            title={isHindi ? 'कूपन कोड कॉपी करें' : 'Copy Coupon Code'}
-                          >
-                            {copiedPromo === offer.promo_code ? (
-                              <>✓ {isHindi ? 'कॉपी हो गया' : 'Copied'}</>
-                            ) : (
-                              <>
-                                <Tag size={11} /> {offer.promo_code}
-                              </>
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* If a curated shelf is open (via View All / See More), show dedicated collection view */}
+      {/* 2. Curated Shelf Detail View OR Scoped Store Catalog */}
       {activeShelf ? (
         <CuratedShelfDetailView
           shelf={activeShelf}
           onBack={() => setActiveShelf(null)}
-          onProductClick={(p) => {
-            const enriched = {
-              ...p,
-              shop_name: p.shop_name || shop?.name,
-              shop_slug: p.shop_slug || shop?.slug,
-              shop_address: p.shop_address || shop?.address,
-              shop_city: p.shop_city || shop?.city,
-              shop_phone: p.shop_phone || shop?.phone,
-              shop_latitude: p.shop_latitude || shop?.latitude,
-              shop_longitude: p.shop_longitude || shop?.longitude,
-            };
-            navigate(`/shop/${shop?.slug || p.shop_slug || 'store'}/product/${p.id}`, {
-              state: { product: enriched, shop },
-            });
-          }}
+          onProductClick={openProductDetail}
           isProductSaved={isProductSaved}
           onToggleSave={toggleSaveProduct}
           shopName={shop?.name}
@@ -1271,48 +887,27 @@ export const StorefrontScreen = () => {
         />
       ) : (
         <>
-          {/* 2. In-Store Search & Sorting Bar */}
-          <div id="shop-products-section" style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '10px' }}>
-        <div style={{ flex: 1, position: 'relative' }}>
-          <SearchInput
-            placeholder={
-              isListening
-                ? (isHindi ? 'सुन रहे हैं... बोलिए (जैसे: अमूल दूध)' : 'Listening... Speak now (e.g. Amul Milk)')
-                : (isHindi ? `${shop?.name || 'दुकान'} में सामान खोजें...` : `Search inside ${shop?.name || 'store'}...`)
-            }
-            value={searchTerm}
-            onFocus={() => setIsSuggestionsOpen(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setIsSuggestionsOpen(true);
-              if (e.target.value.trim() !== '') setBrowseMode('grid');
-            }}
-            onSubmit={() => {
-              setIsSuggestionsOpen(false);
-              if (searchTerm.trim()) {
-                setRecentSearches(persistRecentSearch(searchTerm.trim()));
-              }
-            }}
-            onClear={() => {
-              setSearchTerm('');
-              setSearchSuggestions([]);
-            }}
-          />
-
-          {/* In-Store Autocomplete Suggestions Dropdown */}
-          <SearchSuggestionsDropdown
-            isOpen={isSuggestionsOpen}
-            onClose={() => setIsSuggestionsOpen(false)}
-            query={searchTerm}
-            suggestions={searchSuggestions}
-            isLoading={isLoadingSuggestions}
+          <StorefrontCatalogToolbar
+            shopName={shop?.name}
+            isHindi={isHindi}
+            t={t}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            isListening={isListening}
+            onVoiceSearch={handleVoiceSearch}
+            onBarcodePrompt={handleBarcodePrompt}
+            isSuggestionsOpen={isSuggestionsOpen}
+            setIsSuggestionsOpen={setIsSuggestionsOpen}
+            searchSuggestions={searchSuggestions}
+            setSearchSuggestions={setSearchSuggestions}
+            isLoadingSuggestions={isLoadingSuggestions}
+            recentSearches={recentSearches}
             onSelectSuggestion={(term) => {
               setSearchTerm(term);
               setIsSuggestionsOpen(false);
               setBrowseMode('grid');
               setRecentSearches(persistRecentSearch(term));
             }}
-            recentSearches={recentSearches}
             onSelectRecent={(term) => {
               setSearchTerm(term);
               setIsSuggestionsOpen(false);
@@ -1320,667 +915,175 @@ export const StorefrontScreen = () => {
             }}
             onRemoveRecent={(term) => setRecentSearches(removeRecentSearch(term))}
             onClearAllRecent={() => setRecentSearches(clearAllRecentSearches())}
-            isHindi={isHindi}
+            onSubmitSearch={() => {
+              setIsSuggestionsOpen(false);
+              if (searchTerm.trim()) {
+                setRecentSearches(persistRecentSearch(searchTerm.trim()));
+              }
+            }}
+            sortBy={sortBy}
+            setSortBy={setSortBy}
+            browseMode={browseMode}
+            setBrowseMode={setBrowseMode}
+            totalItemsCount={totalProductCount || products.length}
+            filteredCount={filteredProducts.length}
+            quickFilter={quickFilter}
+            setQuickFilter={setQuickFilter}
+            quickFilterCounts={quickFilterCounts}
+            hasApparelProducts={hasApparelProducts}
+            selectedSize={selectedSize}
+            setSelectedSize={setSelectedSize}
+            availableCategories={availableCategories}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            products={products}
+            isProductInCategory={isProductInCategory}
           />
-        </div>
 
-        {/* 1-Tap Barcode / SKU Scan Button */}
-        <button
-          type="button"
-          onClick={handleBarcodePrompt}
-          title={isHindi ? 'बारकोड / SKU से खोजें' : 'Scan or Enter Barcode / SKU'}
-          style={{
-            height: '42px',
-            width: '42px',
-            borderRadius: '12px',
-            border: '1.5px solid var(--border-subtle, #e2e8f0)',
-            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-            color: 'var(--color-primary, #2563eb)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-          }}
-          aria-label={isHindi ? 'बारकोड खोजें' : 'Barcode search'}
-        >
-          <Barcode size={18} />
-        </button>
-
-        {/* 1-Tap Voice Search Button */}
-        <button
-          type="button"
-          onClick={handleVoiceSearch}
-          title={isListening ? (isHindi ? 'सुन रहे हैं... रोकें' : 'Listening... click to stop') : (isHindi ? 'बोलकर खोजें' : 'Voice Search')}
-          style={{
-            height: '42px',
-            width: '42px',
-            borderRadius: '12px',
-            border: isListening ? '2px solid #ef4444' : '1.5px solid var(--border-subtle, #e2e8f0)',
-            backgroundColor: isListening ? '#fee2e2' : 'var(--bg-surface-subtle, #f8fafc)',
-            color: isListening ? '#dc2626' : 'var(--color-primary, #2563eb)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-            boxShadow: isListening ? '0 0 10px rgba(239, 68, 68, 0.4)' : 'none',
-          }}
-          aria-label="Voice search"
-        >
-          {isListening ? <MicOff size={18} /> : <Mic size={18} />}
-        </button>
-
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          aria-label="Sort products"
-          style={{
-            height: '42px',
-            fontSize: '0.76rem',
-            fontWeight: 800,
-            padding: '0 10px',
-            borderRadius: '12px',
-            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-            border: '1.5px solid var(--border-subtle, #e2e8f0)',
-            color: 'var(--color-primary, #2563eb)',
-            cursor: 'pointer',
-            outline: 'none',
-            flexShrink: 0,
-          }}
-        >
-          <option value="relevant">⚡ {isHindi ? 'लोकप्रिय' : 'Relevant'}</option>
-          <option value="price_low">💰 {isHindi ? 'कम कीमत' : 'Price: Low'}</option>
-          <option value="price_high">💎 {isHindi ? 'अधिक कीमत' : 'Price: High'}</option>
-          <option value="discount">🔥 {isHindi ? 'छूट % OFF' : 'Discount %'}</option>
-        </select>
-      </div>
-
-      {/* 2b. View Mode Switcher: Themed Aisles vs All Products Grid */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '10px',
-          padding: '0 2px',
-        }}
-      >
-        <div
-          style={{
-            display: 'inline-flex',
-            backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
-            borderRadius: '10px',
-            padding: '3px',
-            border: '1px solid var(--border-subtle, #e2e8f0)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setBrowseMode('aisles')}
-            style={{
-              padding: '5px 12px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: browseMode === 'aisles' ? 'var(--bg-card, #ffffff)' : 'transparent',
-              color: browseMode === 'aisles' ? 'var(--color-primary, #2563eb)' : 'var(--text-secondary, #64748b)',
-              fontWeight: 800,
-              fontSize: '0.74rem',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              boxShadow: browseMode === 'aisles' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Sparkles size={13} />
-            <span>{isHindi ? 'सुपरमार्केट शेल्व्स' : 'Themed Aisles'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setBrowseMode('grid')}
-            style={{
-              padding: '5px 12px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: browseMode === 'grid' ? 'var(--bg-card, #ffffff)' : 'transparent',
-              color: browseMode === 'grid' ? 'var(--color-primary, #2563eb)' : 'var(--text-secondary, #64748b)',
-              fontWeight: 800,
-              fontSize: '0.74rem',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              boxShadow: browseMode === 'grid' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <LayoutGrid size={13} />
-            <span>{isHindi ? 'कैटलॉग ग्रिड' : 'Full Grid'}</span>
-          </button>
-        </div>
-
-        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary, #64748b)', fontWeight: 600 }}>
-          {totalProductCount || products.length} {isHindi ? 'सामान' : 'items'}
-        </span>
-      </div>
-
-      {/* 2b. Quick Price & Deal Filter Pills */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '6px',
-          overflowX: 'auto',
-          paddingBottom: '6px',
-          marginBottom: '6px',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setQuickFilter('ALL')}
-          style={{
-            padding: '5px 10px',
-            borderRadius: '16px',
-            fontSize: '0.72rem',
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            border: quickFilter === 'ALL'
-              ? '1.5px solid var(--color-primary, #2563eb)'
-              : '1px solid var(--border-subtle, #e2e8f0)',
-            backgroundColor: quickFilter === 'ALL'
-              ? 'var(--color-primary, #2563eb)'
-              : 'var(--bg-card, #ffffff)',
-            color: quickFilter === 'ALL' ? '#ffffff' : 'var(--text-secondary, #64748b)',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          {t('products.quick_filter_all', 'All')}
-        </button>
-
-        {quickFilterCounts.under99 > 0 && (
-          <button
-            type="button"
-            onClick={() => setQuickFilter(quickFilter === 'UNDER_99' ? 'ALL' : 'UNDER_99')}
-            style={{
-              padding: '5px 10px',
-              borderRadius: '16px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-              border: quickFilter === 'UNDER_99'
-                ? '1.5px solid #10b981'
-                : '1px solid var(--border-subtle, #e2e8f0)',
-              backgroundColor: quickFilter === 'UNDER_99'
-                ? '#10b981'
-                : 'var(--bg-card, #ffffff)',
-              color: quickFilter === 'UNDER_99' ? '#ffffff' : '#047857',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            🏷️ {t('products.quick_filter_under_99', 'Under ₹99')} ({quickFilterCounts.under99})
-          </button>
-        )}
-
-        {quickFilterCounts.under499 > 0 && (
-          <button
-            type="button"
-            onClick={() => setQuickFilter(quickFilter === 'UNDER_499' ? 'ALL' : 'UNDER_499')}
-            style={{
-              padding: '5px 10px',
-              borderRadius: '16px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-              border: quickFilter === 'UNDER_499'
-                ? '1.5px solid #0284c7'
-                : '1px solid var(--border-subtle, #e2e8f0)',
-              backgroundColor: quickFilter === 'UNDER_499'
-                ? '#0284c7'
-                : 'var(--bg-card, #ffffff)',
-              color: quickFilter === 'UNDER_499' ? '#ffffff' : '#0369a1',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            🏷️ {t('products.quick_filter_under_499', 'Under ₹499')} ({quickFilterCounts.under499})
-          </button>
-        )}
-
-        {quickFilterCounts.deals20 > 0 && (
-          <button
-            type="button"
-            onClick={() => setQuickFilter(quickFilter === 'DEALS_20' ? 'ALL' : 'DEALS_20')}
-            style={{
-              padding: '5px 10px',
-              borderRadius: '16px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-              border: quickFilter === 'DEALS_20'
-                ? '1.5px solid #ef4444'
-                : '1px solid var(--border-subtle, #e2e8f0)',
-              backgroundColor: quickFilter === 'DEALS_20'
-                ? '#ef4444'
-                : 'var(--bg-card, #ffffff)',
-              color: quickFilter === 'DEALS_20' ? '#ffffff' : '#dc2626',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            🔥 {t('products.quick_filter_deals_20', 'Deals (>20% Off)')} ({quickFilterCounts.deals20})
-          </button>
-        )}
-      </div>
-
-      {/* 2c. Active Filters Status Summary with 1-Tap Reset */}
-      {(quickFilter !== 'ALL' || selectedCategory !== 'ALL' || searchTerm.trim() !== '') && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '5px 10px',
-            marginBottom: '8px',
-            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-            border: '1px dashed var(--border-subtle, #cbd5e1)',
-            borderRadius: '8px',
-            fontSize: '0.72rem',
-            color: 'var(--text-secondary, #64748b)',
-          }}
-        >
-          <span>
-            {t('products.showing_items_count', 'Showing {{count}} products').replace('{{count}}', filteredProducts.length)}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setQuickFilter('ALL');
-              setSelectedCategory('ALL');
-              setSearchTerm('');
-            }}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--color-primary, #2563eb)',
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            ✕ {t('products.reset_filters', 'Reset all')}
-          </button>
-        </div>
-      )}
-
-      {/* 👗 Smart Size-First Query Bar (Cloth & Garments Retail) */}
-      {hasApparelProducts && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            overflowX: 'auto',
-            paddingBottom: '6px',
-            marginBottom: '8px',
-            scrollbarWidth: 'none',
-          }}
-        >
-          <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-            {isHindi ? 'साइज़:' : 'Size:'}
-          </span>
-          {['ALL', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'].map((sz) => {
-            const isSelected = selectedSize === sz;
-            return (
-              <button
-                key={sz}
-                type="button"
-                onClick={() => setSelectedSize(sz)}
-                style={{
-                  padding: '3px 9px',
-                  borderRadius: '8px',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  whiteSpace: 'nowrap',
-                  border: isSelected
-                    ? '1.5px solid var(--color-primary, #4f46e5)'
-                    : '1.5px solid var(--border-subtle, #e2e8f0)',
-                  backgroundColor: isSelected
-                    ? 'var(--color-primary, #4f46e5)'
-                    : 'var(--bg-card, #ffffff)',
-                  color: isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                  cursor: 'pointer',
-                  transition: 'all 0.12s ease',
+          {loading && products.length === 0 ? (
+            <div style={{ padding: '40px 0', textAlign: 'center' }}>
+              <LoadingSpinner fullScreen={false} message={isHindi ? 'दुकान का कैटलॉग लोड हो रहा है...' : 'Loading store catalog...'} />
+            </div>
+          ) : (isSearchingServer && filteredProducts.length === 0) ? (
+            <div style={{ padding: '40px 0', textAlign: 'center' }}>
+              <LoadingSpinner fullScreen={false} message={isHindi ? 'दुकान के पूरे कैटलॉग में खोज जारी है...' : 'Searching full store catalog...'} />
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            searchTerm.trim() ? (
+              <ZeroDeadEndSearchState
+                query={searchTerm}
+                onSelectPopular={(term) => {
+                  setSearchTerm(term);
+                  setBrowseMode('grid');
+                  setRecentSearches(persistRecentSearch(term));
                 }}
-              >
-                {sz === 'ALL' ? (isHindi ? 'सभी साइज़' : 'All Sizes') : sz}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 3. Dynamic Category Filter Chips */}
-      {availableCategories.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '6px',
-            overflowX: 'auto',
-            paddingBottom: '8px',
-            marginBottom: '8px',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('ALL')}
-            style={{
-              padding: '6px 12px',
-              borderRadius: '20px',
-              fontSize: '0.74rem',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-              border: selectedCategory === 'ALL'
-                ? '1.5px solid var(--color-primary, #2563eb)'
-                : '1.5px solid var(--border-subtle, #e2e8f0)',
-              backgroundColor: selectedCategory === 'ALL'
-                ? 'var(--color-primary, #2563eb)'
-                : 'var(--bg-card, #ffffff)',
-              color: selectedCategory === 'ALL' ? '#ffffff' : 'var(--text-secondary, #64748b)',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            ⚡ {isHindi ? 'सभी' : 'All'} ({products.length})
-          </button>
-
-          {availableCategories.map((cat) => {
-            const count = products.filter((p) => isProductInCategory(p, cat)).length;
-
-            const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
-
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  const next = isSelected ? 'ALL' : cat;
-                  setSelectedCategory(next);
-                }}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '20px',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  border: isSelected
-                    ? '1.5px solid var(--color-primary, #2563eb)'
-                    : '1.5px solid var(--border-subtle, #e2e8f0)',
-                  backgroundColor: isSelected
-                    ? 'var(--color-primary, #2563eb)'
-                    : 'var(--bg-card, #ffffff)',
-                  color: isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {cat} ({count})
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 4. Products Grid */}
-      {loading && products.length === 0 ? (
-        <div style={{ padding: '40px 0', textAlign: 'center' }}>
-          <LoadingSpinner fullScreen={false} message={isHindi ? 'दुकान का कैटलॉग लोड हो रहा है...' : 'Loading store catalog...'} />
-        </div>
-      ) : (isSearchingServer && filteredProducts.length === 0) ? (
-        <div style={{ padding: '40px 0', textAlign: 'center' }}>
-          <LoadingSpinner fullScreen={false} message={isHindi ? 'दुकान के पूरे कैटलॉग में खोज जारी है...' : 'Searching full store catalog...'} />
-        </div>
-      ) : filteredProducts.length === 0 ? (
-        searchTerm.trim() ? (
-          <ZeroDeadEndSearchState
-            query={searchTerm}
-            onSelectPopular={(term) => {
-              setSearchTerm(term);
-              setBrowseMode('grid');
-              setRecentSearches(persistRecentSearch(term));
-            }}
-            onResetFilters={() => {
-              setQuickFilter('ALL');
-              setSelectedCategory('ALL');
-              setSearchTerm('');
-            }}
-            isHindi={isHindi}
-          />
-        ) : (
-          <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <EmptyState
-              icon={Package}
-              title={isHindi ? 'कोई सामान नहीं मिला' : 'No Products Found'}
-              description={isHindi ? 'कृपया सर्च या कैटेगोरी बदलकर देखें' : 'Try searching another name or picking a different category'}
-            />
-            {(quickFilter !== 'ALL' || selectedCategory !== 'ALL') && (
-              <button
-                type="button"
-                onClick={() => {
+                onResetFilters={() => {
                   setQuickFilter('ALL');
                   setSelectedCategory('ALL');
+                  setSelectedSize('ALL');
                   setSearchTerm('');
                 }}
-                style={{
-                  marginTop: '12px',
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  backgroundColor: 'var(--color-primary, #2563eb)',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                }}
-              >
-                ✕ {t('products.reset_filters', 'Reset all')}
-              </button>
-            )}
-          </div>
-        )
-      ) : (
-        <>
-          {/* Did You Mean Spell Correction Banner */}
-          <DidYouMeanBanner
-            originalQuery={searchTerm}
-            suggestedQuery={spellCorrection}
-            onApplySuggestion={(term) => {
-              setSearchTerm(term);
-              setBrowseMode('grid');
-              setRecentSearches(persistRecentSearch(term));
-            }}
-            isHindi={isHindi}
-          />
-
-          {/* Curated Themed Aisles / Shelves (Inspired by Blinkit & Zepto) */}
-          {browseMode === 'aisles' && searchTerm.trim() === '' && selectedCategory === 'ALL' && quickFilter === 'ALL' && (
-            <CuratedStoreAisles
-              products={products}
-              onOpenShelf={(shelfData) => setActiveShelf(shelfData)}
-              onSelectCategory={(cat) => {
-                setSelectedCategory(cat);
-                setBrowseMode('grid');
-              }}
-              onSelectQuickFilter={(qf) => {
-                setQuickFilter(qf);
-                setBrowseMode('grid');
-              }}
-              onProductClick={(p) => {
-                const enriched = {
-                  ...p,
-                  shop_name: p.shop_name || shop?.name,
-                  shop_slug: p.shop_slug || shop?.slug,
-                  shop_address: p.shop_address || shop?.address,
-                  shop_city: p.shop_city || shop?.city,
-                  shop_phone: p.shop_phone || shop?.phone,
-                  shop_latitude: p.shop_latitude || shop?.latitude,
-                  shop_longitude: p.shop_longitude || shop?.longitude,
-                };
-                navigate(`/shop/${shop?.slug || p.shop_slug || 'store'}/product/${p.id}`, {
-                  state: { product: enriched, shop },
-                });
-              }}
-              isProductSaved={isProductSaved}
-              onToggleSave={toggleSaveProduct}
-              shopName={shop?.name}
-              shopSlug={shop?.slug}
-              isHindi={isHindi}
-            />
-          )}
-
-          {/* Section Divider Header for Full Grid in Aisles Mode */}
-          {browseMode === 'aisles' && searchTerm.trim() === '' && selectedCategory === 'ALL' && quickFilter === 'ALL' && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                margin: '18px 0 12px 0',
-                paddingBottom: '8px',
-                borderBottom: '1.5px solid var(--border-subtle, #e2e8f0)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Package size={18} color="var(--color-primary, #2563eb)" />
-                <h3
-                  style={{
-                    fontSize: '0.98rem',
-                    fontWeight: 800,
-                    margin: 0,
-                    color: 'var(--text-primary, #0f172a)',
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  {isHindi ? 'दुकान का पूरा कैटलॉग' : 'All Store Products'}
-                </h3>
+                isHindi={isHindi}
+              />
+            ) : (
+              <div style={{ textAlign: 'center', padding: '20px 0' }}>
+                <EmptyState
+                  icon={Package}
+                  title={isHindi ? 'कोई सामान नहीं मिला' : 'No Products Found'}
+                  description={isHindi ? 'कृपया सर्च या कैटेगोरी बदलकर देखें' : 'Try searching another name or picking a different category'}
+                />
+                {(quickFilter !== 'ALL' || selectedCategory !== 'ALL' || selectedSize !== 'ALL') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickFilter('ALL');
+                      setSelectedCategory('ALL');
+                      setSelectedSize('ALL');
+                      setSearchTerm('');
+                    }}
+                    className="btn btn-primary"
+                    style={{ marginTop: '12px', padding: '8px 18px', fontSize: '0.8rem' }}
+                  >
+                    ✕ {t('products.reset_filters', 'Reset all')}
+                  </button>
+                )}
               </div>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
-                  color: 'var(--text-secondary, #64748b)',
-                  padding: '2px 8px',
-                  borderRadius: '12px',
+            )
+          ) : (
+            <>
+              <DidYouMeanBanner
+                originalQuery={searchTerm}
+                suggestedQuery={spellCorrection}
+                onApplySuggestion={(term) => {
+                  setSearchTerm(term);
+                  setBrowseMode('grid');
+                  setRecentSearches(persistRecentSearch(term));
                 }}
-              >
-                {filteredProducts.length} {isHindi ? 'सामान' : 'items'}
-              </span>
-            </div>
-          )}
+                isHindi={isHindi}
+              />
 
-          <div className="customer-product-grid">
-            {filteredProducts.map((p) => {
-              const handleOpenModal = () => {
-                const enriched = {
-                  ...p,
-                  shop_name: p.shop_name || shop?.name,
-                  shop_slug: p.shop_slug || shop?.slug,
-                  shop_address: p.shop_address || shop?.address,
-                  shop_city: p.shop_city || shop?.city,
-                  shop_phone: p.shop_phone || shop?.phone,
-                  shop_latitude: p.shop_latitude || shop?.latitude,
-                  shop_longitude: p.shop_longitude || shop?.longitude,
-                };
-                navigate(`/shop/${shop?.slug || p.shop_slug || 'store'}/product/${p.id}`, {
-                  state: { product: enriched, shop },
-                });
-              };
-
-              return (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  highlightQuery={searchTerm}
-                  isSaved={isProductSaved(p.id)}
+              {browseMode === 'aisles' && searchTerm.trim() === '' && selectedCategory === 'ALL' && quickFilter === 'ALL' && (
+                <CuratedStoreAisles
+                  products={products}
+                  onOpenShelf={(shelfData) => setActiveShelf(shelfData)}
+                  onSelectCategory={(cat) => {
+                    setSelectedCategory(cat);
+                    setBrowseMode('grid');
+                  }}
+                  onSelectQuickFilter={(qf) => {
+                    setQuickFilter(qf);
+                    setBrowseMode('grid');
+                  }}
+                  onProductClick={openProductDetail}
+                  isProductSaved={isProductSaved}
                   onToggleSave={toggleSaveProduct}
-                  onClick={handleOpenModal}
                   shopName={shop?.name}
                   shopSlug={shop?.slug}
+                  isHindi={isHindi}
                 />
-              );
-            })}
-          </div>
+              )}
 
-          {/* 5. Infinite Scroll Loader & Pagination Controls */}
-          {loadingMore && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '24px 0',
-                gap: '8px',
-              }}
-            >
-              <LoadingSpinner fullScreen={false} size="small" />
-              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary)' }}>
-                {isHindi ? 'दुकान से और सामान लोड हो रहा है...' : 'Loading more products from this store...'}
-              </span>
-            </div>
-          )}
+              {browseMode === 'aisles' && searchTerm.trim() === '' && selectedCategory === 'ALL' && quickFilter === 'ALL' && (
+                <div className="storefront-section-divider">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Package size={18} color="var(--color-primary)" />
+                    <h3 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                      {isHindi ? 'दुकान का पूरा कैटलॉग' : 'All Store Products'}
+                    </h3>
+                  </div>
+                  <span className="storefront-chip" style={{ cursor: 'default' }}>
+                    {filteredProducts.length} {isHindi ? 'सामान' : 'items'}
+                  </span>
+                </div>
+              )}
 
-          {!loadingMore && hasMore && filteredProducts.length >= PAGE_LIMIT && (
-            <div style={{ textAlign: 'center', padding: '16px 0' }}>
-              <button
-                type="button"
-                onClick={loadMoreProducts}
-                style={{
-                  padding: '10px 24px',
-                  borderRadius: '24px',
-                  border: '1.5px solid var(--color-primary)',
-                  backgroundColor: 'var(--color-primary-light, #eff6ff)',
-                  color: 'var(--color-primary, #2563eb)',
-                  fontSize: '0.82rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                {isHindi ? 'और सामान देखें (Load More)' : 'Load More Products'}
-              </button>
-            </div>
-          )}
+              <div className="customer-product-grid">
+                {filteredProducts.map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    highlightQuery={searchTerm}
+                    isSaved={isProductSaved(p.id)}
+                    onToggleSave={toggleSaveProduct}
+                    onClick={() => openProductDetail(p)}
+                    shopName={shop?.name}
+                    shopSlug={shop?.slug}
+                  />
+                ))}
+              </div>
 
-          {!hasMore && filteredProducts.length > 0 && (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '20px 0 8px 0',
-                fontSize: '0.78rem',
-                fontWeight: 600,
-                color: 'var(--text-secondary, #94a3b8)',
-              }}
-            >
-              {isHindi
-                ? `इस दुकान के सभी ${products.length} सामान दिखाए जा चुके हैं ✨`
-                : `You've reached the end of this store's catalog (${products.length} items) ✨`}
-            </div>
+              {loadingMore && (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px 0', gap: '8px' }}>
+                  <LoadingSpinner fullScreen={false} size="small" />
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary)' }}>
+                    {isHindi ? 'दुकान से और सामान लोड हो रहा है...' : 'Loading more products from this store...'}
+                  </span>
+                </div>
+              )}
+
+              {!loadingMore && hasMore && filteredProducts.length >= PAGE_LIMIT && (
+                <div style={{ textAlign: 'center', padding: '16px 0' }}>
+                  <button
+                    type="button"
+                    onClick={loadMoreProducts}
+                    className="storefront-load-more-btn"
+                  >
+                    {isHindi ? 'और सामान देखें (Load More)' : 'Load More Products'}
+                  </button>
+                </div>
+              )}
+
+              {!hasMore && filteredProducts.length > 0 && (
+                <div style={{ textAlign: 'center', padding: '20px 0 8px', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  {isHindi
+                    ? `इस दुकान के सभी ${products.length} सामान दिखाए जा चुके हैं ✨`
+                    : `You've reached the end of this store's catalog (${products.length} items) ✨`}
+                </div>
+              )}
+            </>
           )}
         </>
       )}
-    </>
-  )}
 
       {/* 6. Shop Reviews Section */}
       {shop && <ShopReviewsSection shopSlug={shop.slug} shopName={shop.name} />}
