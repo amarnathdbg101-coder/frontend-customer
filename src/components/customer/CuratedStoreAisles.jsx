@@ -10,6 +10,7 @@
  */
 
 import React, { useMemo } from 'react';
+import { Sparkles, Clock, Star, Gift } from 'lucide-react';
 import { CuratedProductShelf } from './CuratedProductShelf';
 
 export const CuratedStoreAisles = ({
@@ -78,12 +79,12 @@ export const CuratedStoreAisles = ({
 
   return (
     <div className="curated-store-aisles" style={{ marginBottom: '16px', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-      {/* 1. 🔥 Best Deals Carousel */}
+      {/* 1. Best Deals Carousel */}
       {allDeals.length >= 2 && (
         <CuratedProductShelf
           title={isHindi ? 'बेस्ट डील्स (Best Deals)' : 'Best Deals'}
           subtitle={isHindi ? 'दुकान की सबसे बड़ी छूट और बचत' : 'Biggest savings & discounts nearby'}
-          icon="🔥"
+          icon={<Sparkles size={16} color="#dc2626" />}
           badgeText={isHindi ? 'डील्स' : 'Deals'}
           badgeBg="#fee2e2"
           badgeColor="#dc2626"
@@ -94,7 +95,7 @@ export const CuratedStoreAisles = ({
               filterKey: 'DEALS_20',
               title: isHindi ? 'बेस्ट डील्स' : 'Best Deals',
               subtitle: isHindi ? 'दुकान की सबसे बड़ी छूट और बचत' : 'Biggest savings & discounts nearby',
-              icon: '🔥',
+              icon: <Sparkles size={16} color="#dc2626" />,
               badgeBg: '#fee2e2',
               badgeColor: '#dc2626',
               products: allDeals,
@@ -109,12 +110,12 @@ export const CuratedStoreAisles = ({
         />
       )}
 
-      {/* 2. 🆕 Recently Added Carousel */}
+      {/* 2. Recently Added Carousel */}
       {allRecentlyAdded.length >= 2 && (
         <CuratedProductShelf
           title={isHindi ? 'हाल ही में जोड़े गए (Recently Added)' : 'Recently Added'}
           subtitle={isHindi ? 'आस-पास की दुकानों में आए नए सामान' : 'Fresh new arrivals in nearby stores'}
-          icon="🆕"
+          icon={<Clock size={16} color="#2563eb" />}
           badgeText={isHindi ? 'नए' : 'New'}
           badgeBg="#eff6ff"
           badgeColor="#2563eb"
@@ -124,7 +125,7 @@ export const CuratedStoreAisles = ({
               id: 'recently_added',
               title: isHindi ? 'हाल ही में जोड़े गए' : 'Recently Added',
               subtitle: isHindi ? 'आस-पास की दुकानों में आए नए सामान' : 'Fresh new arrivals in nearby stores',
-              icon: '🆕',
+              icon: <Clock size={16} color="#2563eb" />,
               badgeBg: '#eff6ff',
               badgeColor: '#2563eb',
               products: allRecentlyAdded,
@@ -139,12 +140,12 @@ export const CuratedStoreAisles = ({
         />
       )}
 
-      {/* 3. ⭐ Popular Products Carousel */}
+      {/* 3. Popular Products Carousel */}
       {allPopular.length >= 2 && (
         <CuratedProductShelf
           title={isHindi ? 'लोकप्रिय उत्पाद (Popular Products)' : 'Popular Products'}
           subtitle={isHindi ? 'ग्राहकों द्वारा सबसे ज्यादा पसंद किए जाने वाले' : 'Most in-demand local preferences'}
-          icon="⭐"
+          icon={<Star size={16} color="#854d0e" />}
           badgeText={isHindi ? 'पॉपुलर' : 'Popular'}
           badgeBg="#fefce8"
           badgeColor="#854d0e"
@@ -155,7 +156,7 @@ export const CuratedStoreAisles = ({
               filterKey: 'ALL',
               title: isHindi ? 'लोकप्रिय उत्पाद' : 'Popular Products',
               subtitle: isHindi ? 'ग्राहकों द्वारा सबसे ज्यादा पसंद किए जाने वाले' : 'Most in-demand local preferences',
-              icon: '⭐',
+              icon: <Star size={16} color="#854d0e" />,
               badgeBg: '#fefce8',
               badgeColor: '#854d0e',
               products: allPopular,
@@ -170,12 +171,12 @@ export const CuratedStoreAisles = ({
         />
       )}
 
-      {/* 4. 🎉 Festival & Daily Collection Carousel */}
+      {/* 4. Festival & Daily Collection Carousel */}
       {allFestivalCollection.length >= 2 && (
         <CuratedProductShelf
           title={isHindi ? 'फेस्टिवल कलेक्शन (Festival Collection)' : 'Festival Collection'}
           subtitle={isHindi ? 'त्योहारों के उपहार, कपड़े व खास सामान' : 'Festive gifts, apparel, sweets & home decor'}
-          icon="🎉"
+          icon={<Gift size={16} color="#c026d3" />}
           badgeText={isHindi ? 'उत्सव' : 'Festive'}
           badgeBg="#fdf4ff"
           badgeColor="#c026d3"
@@ -185,7 +186,7 @@ export const CuratedStoreAisles = ({
               id: 'festival_collection',
               title: isHindi ? 'फेस्टिवल कलेक्शन' : 'Festival Collection',
               subtitle: isHindi ? 'त्योहारों के उपहार, कपड़े व खास सामान' : 'Festive gifts, apparel, sweets & home decor',
-              icon: '🎉',
+              icon: <Gift size={16} color="#c026d3" />,
               badgeBg: '#fdf4ff',
               badgeColor: '#c026d3',
               products: allFestivalCollection,
