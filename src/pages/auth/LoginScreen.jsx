@@ -26,6 +26,12 @@ export const LoginScreen = () => {
 
   const [error, setError] = useState('');
 
+  const isInAppBrowser = React.useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+    return /Instagram|FB_IAB|FBAN|FBAV|FBIOS|Twitter|Line/i.test(ua);
+  }, []);
+
   const handleGoogleSuccess = useCallback(async (idToken) => {
     setError('');
     try {
@@ -190,6 +196,29 @@ export const LoginScreen = () => {
           >
             <AlertCircle size={18} style={{ flexShrink: 0 }} />
             <span>{error}</span>
+          </div>
+        )}
+
+        {/* Instagram In-App Browser Guidance Banner */}
+        {isInAppBrowser && (
+          <div
+            style={{
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              color: '#d97706',
+              padding: '12px 14px',
+              borderRadius: '12px',
+              border: '1px solid rgba(245, 158, 11, 0.3)',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              marginBottom: '20px',
+              lineHeight: 1.45,
+            }}
+          >
+            📸 <strong>{isHindi ? 'Instagram इन-ऐप ब्राउज़र' : 'Instagram Browser Detected'}</strong>:
+            <br />
+            {isHindi
+              ? 'Instagram ऐप में Google Sign-In ब्लॉक रहता है। ऊपर 3 डॉट्स (⋮ या ⋯) पर टैप करके "Open in Chrome / Safari" चुनें।'
+              : 'Google Sign-In is blocked inside Instagram\'s embedded browser. Tap the 3 dots (⋮ or ⋯) at top right and select "Open in Chrome / Safari" to log in instantly.'}
           </div>
         )}
 
