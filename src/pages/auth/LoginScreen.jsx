@@ -9,8 +9,8 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Store, Zap, ShieldCheck, KeyRound, AlertCircle } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Zap, ShieldCheck, KeyRound, AlertCircle, Mail, Lock, User, Phone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { sessionState } from '../../utils/sessionState';
 import { useLanguage } from '../../context/LanguageContext';
@@ -21,32 +21,77 @@ import { ShopSiloLogo } from '../../components/common/ShopSiloLogo';
 export const LoginScreen = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { loginWithGoogle } = useAuth();
+  const { loginWithGoogle, login, register } = useAuth();
   const { isHindi, setLanguage, t } = useLanguage();
 
   const [error, setError] = useState('');
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [isSignUpMode, setIsSignUpMode] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const isInAppBrowser = React.useMemo(() => {
     if (typeof window === 'undefined') return false;
     const ua = navigator.userAgent || navigator.vendor || window.opera || '';
-    return /Instagram|FB_IAB|FBAN|FBAV|FBIOS|Twitter|Line/i.test(ua);
+    return /Instagram|FB_IAB|FBAN|FBAV|FBIOS|Twitter|Line|WhatsApp/i.test(ua);
   }, []);
+
+  const handleAuthSuccess = useCallback((res) => {
+    const user = res?.user || res?.data?.user;
+    if (user && (user.role === 'merchant' || user.role === 'shop')) {
+      setError(t('auth.role_merchant_notice'));
+      return;
+    }
+    const targetRoute = sessionState.getRedirectAfterLogin() || location.state?.from?.pathname || '/';
+    navigate(targetRoute, { replace: true });
+  }, [location, navigate, t]);
 
   const handleGoogleSuccess = useCallback(async (idToken) => {
     setError('');
     try {
       const res = await loginWithGoogle(idToken);
-      const user = res?.user || res?.data?.user;
-      if (user && (user.role === 'merchant' || user.role === 'shop')) {
-        setError(t('auth.role_merchant_notice'));
-        return;
-      }
-      const targetRoute = sessionState.getRedirectAfterLogin() || location.state?.from?.pathname || '/';
-      navigate(targetRoute, { replace: true });
+      handleAuthSuccess(res);
     } catch (err) {
       setError(err.message || t('common.error'));
     }
-  }, [loginWithGoogle, location, navigate, t]);
+  }, [loginWithGoogle, handleAuthSuccess, t]);
+
+  const handleEmailSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError(isHindi ? 'कृपया ईमेल और पासवर्ड दर्ज करें' : 'Please enter email and password');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      let res;
+      if (isSignUpMode) {
+        if (!fullName.trim()) {
+          setError(isHindi ? 'कृपया अपना पूरा नाम दर्ज करें' : 'Please enter your full name');
+          setSubmitting(false);
+          return;
+        }
+        res = await register({
+          full_name: fullName.trim(),
+          email: cleanEmail,
+          password,
+          phone: phone.trim(),
+        });
+      } else {
+        res = await login(cleanEmail, password);
+      }
+      handleAuthSuccess(res);
+    } catch (err) {
+      setError(err.message || t('common.error'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <AppLayout title={t('app_name')} subtitle={t('auth.login_title')} hideNav={true}>
@@ -223,12 +268,188 @@ export const LoginScreen = () => {
         )}
 
         {/* Primary Google Sign-In Button */}
-        <div style={{ marginBottom: '24px' }}>
+        <div style={{ marginBottom: '14px' }}>
           <GoogleLoginButton
             text="continue_with"
             onSuccess={handleGoogleSuccess}
-            onError={(err) => setError(err.message || t('common.error'))}
+            onError={(err) => {
+              setError(err.message || t('common.error'));
+              setShowEmailForm(true);
+            }}
           />
+        </div>
+
+        {/* Lightweight Email / Password Fallback (100% reliable on all mobile browsers) */}
+        <div style={{ marginBottom: '22px' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setShowEmailForm((prev) => !prev);
+              setError('');
+            }}
+            style={{
+              width: '100%',
+              background: 'transparent',
+              border: '1px solid var(--border-color, #e2e8f0)',
+              borderRadius: '10px',
+              padding: '10px 14px',
+              color: 'var(--text-secondary, #475569)',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+            }}
+          >
+            <Mail size={16} />
+            <span>
+              {showEmailForm
+                ? (isHindi ? 'ईमेल लॉगिन बंद करें' : 'Hide Email Login')
+                : (isHindi ? 'Google काम न करे तो Email से लॉगिन करें' : 'Sign in with Email & Password')}
+            </span>
+          </button>
+
+          {showEmailForm && (
+            <form
+              onSubmit={handleEmailSubmit}
+              style={{
+                marginTop: '12px',
+                padding: '16px',
+                borderRadius: '14px',
+                backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
+                border: '1px solid var(--border-color, #e2e8f0)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              {isSignUpMode && (
+                <>
+                  <div style={{ position: 'relative' }}>
+                    <User size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: 'var(--text-muted, #94a3b8)' }} />
+                    <input
+                      type="text"
+                      placeholder={isHindi ? 'पूरा नाम *' : 'Full Name *'}
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px 10px 36px',
+                        borderRadius: '10px',
+                        border: '1px solid var(--border-color, #cbd5e1)',
+                        fontSize: '0.88rem',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <Phone size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: 'var(--text-muted, #94a3b8)' }} />
+                    <input
+                      type="tel"
+                      placeholder={isHindi ? 'मोबाइल नंबर (वैकल्पिक)' : 'Phone Number (Optional)'}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px 10px 36px',
+                        borderRadius: '10px',
+                        border: '1px solid var(--border-color, #cbd5e1)',
+                        fontSize: '0.88rem',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+
+              <div style={{ position: 'relative' }}>
+                <Mail size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: 'var(--text-muted, #94a3b8)' }} />
+                <input
+                  type="email"
+                  placeholder={isHindi ? 'ईमेल पता *' : 'Email Address *'}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px 10px 36px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-color, #cbd5e1)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ position: 'relative' }}>
+                <Lock size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: 'var(--text-muted, #94a3b8)' }} />
+                <input
+                  type="password"
+                  placeholder={isHindi ? 'पासवर्ड *' : 'Password *'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete={isSignUpMode ? 'new-password' : 'current-password'}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px 10px 36px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-color, #cbd5e1)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                style={{
+                  width: '100%',
+                  padding: '11px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  backgroundColor: 'var(--color-primary, #4f46e5)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  cursor: submitting ? 'not-allowed' : 'pointer',
+                  opacity: submitting ? 0.7 : 1,
+                }}
+              >
+                {submitting
+                  ? (isHindi ? 'प्रतीक्षा करें...' : 'Please wait...')
+                  : isSignUpMode
+                    ? (isHindi ? 'नया खाता बनाएं' : 'Create Account')
+                    : (isHindi ? 'लॉगिन करें' : 'Sign In')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSignUpMode((prev) => !prev);
+                  setError('');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-primary, #4f46e5)',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '4px',
+                }}
+              >
+                {isSignUpMode
+                  ? (isHindi ? 'पहले से खाता है? लॉगिन करें' : 'Already have an account? Sign In')
+                  : (isHindi ? 'नया खाता बनाना है? यहाँ टैप करें' : 'New here? Create a free account')}
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Merchant Portal Direct Access Banner */}

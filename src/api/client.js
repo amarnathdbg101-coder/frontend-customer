@@ -19,13 +19,17 @@ const client = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 20000,
+  timeout: 30000,
 });
 
-// Helper to get active token
+// Helper to get active token safely across strict mobile browsers
 export const getActiveToken = () => {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('shopsilo_token') || null;
+  try {
+    return localStorage.getItem('shopsilo_token') || null;
+  } catch {
+    return null;
+  }
 };
 
 // Request Interceptor: Attach JWT Token & device timezone headers automatically
