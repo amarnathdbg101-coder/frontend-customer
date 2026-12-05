@@ -9,5 +9,5 @@
 /inventory    https://shop.shopsilo.in/inventory   302
 /expenses     https://shop.shopsilo.in/expenses    302
 
-# Single Page App (SPA) Deep Link Catch-All Fallback
-/*            /index.html                          200
+# Note: SPA fallback is handled by wrangler.jsonc ("not_found_handling": "single-page-application")
+# Do NOT add "/* /index.html 200" here, as Cloudflare Workers Static Assets rejects it with code 100324.

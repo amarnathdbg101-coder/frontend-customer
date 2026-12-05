@@ -27,7 +27,7 @@ import { getImageUrl, extractFirstImage } from '../../utils/imageUrl';
 import { calculateDistanceKm } from '../../utils/distance';
 import { useRealtimeStorefront } from '../../hooks/useRealtimeStorefront';
 import { usePageSeo } from '../../hooks/usePageSeo';
-import { LoadingSpinner, Button } from '../../components/ui';
+import { LoadingSpinner, Button, SkeletonDetailPage } from '../../components/ui';
 import { ProductTrustDetailView } from '../../components/product/ProductTrustDetailView';
 import { SearchSuggestionsDropdown } from '../../components/customer/SearchSuggestionsDropdown';
 import { useInlineVoiceSearch } from '../../hooks/useInlineVoiceSearch';
@@ -399,9 +399,7 @@ export const ProductDetailScreen = () => {
   if (loading && !product) {
     return (
       <AppLayout title={isHindi ? 'उत्पाद विवरण' : 'Product Details'} showBack={true}>
-        <div style={{ padding: '80px 20px', textAlign: 'center' }}>
-          <LoadingSpinner fullScreen={false} message={isHindi ? 'उत्पाद विवरण लोड हो रहा है...' : 'Loading product details...'} />
-        </div>
+        <SkeletonDetailPage />
       </AppLayout>
     );
   }

@@ -843,6 +843,7 @@ export const ExploreShopsScreen = () => {
   return (
     <AppLayout
       hideDesktopNav={true}
+      onRefresh={loadMarketplaceData}
       customHeader={
         <HomeHeader
           locationName={locationName}

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Tag, MapPin, Store, Navigation, CheckCircle, ShoppingBag, ArrowRight } from 'lucide-react';
 import { dealsApi } from '../../api/deals.api';
 import { AppLayout } from '../../components/layout/AppLayout';
-import { EmptyState, Card, Badge, Button } from '../../components/ui';
+import { EmptyState, Card, Badge, Button, SkeletonList } from '../../components/ui';
 import { useLocation } from '../../context/LocationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
@@ -112,6 +112,7 @@ export const DealsScreen = () => {
     <AppLayout
       title={isHindi ? 'लाइव डील्स व कूपन्स' : 'Deals & Store Coupons'}
       subtitle={isHindi ? 'अपने आस-पास की दुकानों के विशेष डिस्काउंट कूपन' : 'Exclusive discounts & coupons from nearby stores'}
+      onRefresh={loadDeals}
     >
       <title>{isHindi ? 'लाइव डील्स — शॉपसिलो' : 'Live Deals — ShopSilo'}</title>
 
@@ -201,9 +202,7 @@ export const DealsScreen = () => {
 
       {/* Deals Feed */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted, #94a3b8)', fontSize: '0.85rem', fontWeight: 600 }}>
-          {isHindi ? 'आस-पास के लाइव ऑफर्स खोजे जा रहे हैं...' : 'Discovering live discounts near you...'}
-        </div>
+        <SkeletonList count={4} />
       ) : deals.length === 0 ? (
         <EmptyState
           icon={Tag}

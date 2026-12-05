@@ -29,7 +29,7 @@ import { cacheEvents, CACHE_EVENTS } from '../../utils/cacheEvents.js';
 import { getDirectionsUrl } from '../../utils/distance.js';
 import { getImageUrl } from '../../utils/imageUrl.js';
 import { parseServerDate, formatTime as formatDeviceTime } from '../../utils/format.js';
-import { BaseModal, ModalHeader, ModalBody, EmptyState, Card, Badge, Button } from '../../components/ui';
+import { BaseModal, ModalHeader, ModalBody, EmptyState, Card, Badge, Button, SkeletonList } from '../../components/ui';
 
 const PickupStepper = ({ status, isHindi }) => {
   const isCancelled = status === 'cancelled';
@@ -323,6 +323,7 @@ export const ReservationsScreen = () => {
     <AppLayout
       title={isHindi ? 'मेरे काउंटर पिकअप ऑर्डर्स' : 'My Store Pickups'}
       subtitle={isHindi ? 'दुकान से 30-मिनट काउंटर पिकअप रिजर्वेशन' : '30-Minute Counter Pickup reservations'}
+      onRefresh={revalidate}
     >
       <title>{t('nav.reservations')} — ShopSilo</title>
 
@@ -399,9 +400,7 @@ export const ReservationsScreen = () => {
       </div>
 
       {loading && reservations.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-          {t('common.loading')}
-        </div>
+        <SkeletonList count={3} />
       ) : filteredReservations.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
