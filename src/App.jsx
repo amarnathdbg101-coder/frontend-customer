@@ -26,10 +26,9 @@ import OfflineBanner from './components/common/OfflineBanner';
 import PWAInstallBanner from './components/common/PWAInstallBanner';
 import { preloadAllCustomerRoutes } from './utils/routePreloader';
 
-// Code-split / Lazy-loaded Customer Pages
-const ExploreShopsScreen = lazy(() =>
-  import('./pages/customer/ExploreShopsScreen').then((m) => ({ default: m.ExploreShopsScreen }))
-);
+import { ExploreShopsScreen } from './pages/customer/ExploreShopsScreen';
+
+// Code-split / Lazy-loaded Secondary Customer Pages (Home loads eagerly for 0-waterfall startup)
 const DealsScreen = lazy(() =>
   import('./pages/customer/DealsScreen').then((m) => ({ default: m.DealsScreen }))
 );

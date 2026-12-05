@@ -20,7 +20,7 @@ import {
 import { AppLayout } from '../../components/layout/AppLayout';
 import { useAuth } from '../../context/AuthContext';
 import { customerKhataApi } from '../../api/khata.api';
-import { BaseModal, ModalHeader, ModalBody, ModalFooter, Button, Badge, LoadingSpinner } from '../../components/ui';
+import { BaseModal, ModalHeader, ModalBody, ModalFooter, Button, Badge, LoadingSpinner, SkeletonList } from '../../components/ui';
 import { CreditLimitBar } from '../../components/khata/CreditLimitBar';
 import { KhataQrCodeModal } from '../../components/khata/KhataQrCodeModal';
 import { KhataPromiseToPayModal } from '../../components/khata/KhataPromiseToPayModal';
@@ -263,7 +263,7 @@ export const CustomerKhataScreen = () => {
   if (loading) {
     return (
       <AppLayout title={t('khata.ledger_title')}>
-        <LoadingSpinner message={isHindi ? "खाता बही लोड हो रही है..." : "Loading Khata ledger..."} fullScreen />
+        <SkeletonList count={3} />
       </AppLayout>
     );
   }
@@ -431,7 +431,7 @@ export const CustomerKhataScreen = () => {
   };
 
   return (
-    <AppLayout title={t('khata.ledger_title')} subtitle={t('khata.ledger_subtitle')}>
+    <AppLayout title={t('khata.ledger_title')} subtitle={t('khata.ledger_subtitle')} onRefresh={fetchSummary}>
       <title>{t('khata.ledger_title')} — ShopSilo</title>
 
       <div className="khata-screen-layout">

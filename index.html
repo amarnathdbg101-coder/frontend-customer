@@ -14,7 +14,7 @@
     <title>ShopSilo - Hyperlocal Retail Marketplace & Smart Dukan OS</title>
     <meta name="description" content="ShopSilo connects customers with verified neighborhood retail stores for real-time inventory discovery, bargain offers, and instant 30-minute counter pickup. Access the Customer Marketplace or the Merchant Dukan OS." />
     <meta name="keywords" content="ShopSilo, shopsilo.in, shop owner portal, merchant login, hyperlocal retail, local shops, grocery pickup, store inventory, digital khata, dukan billing pos, nearby market" />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#2563eb" />
     <meta name="color-scheme" content="light dark" />
 
     <!-- OpenGraph / Social Meta Tags -->
@@ -173,10 +173,81 @@
     <link rel="preconnect" href="https://images.shopsilo.in" crossorigin />
     <link rel="dns-prefetch" href="https://images.shopsilo.in" />
 
-    <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+    <!-- Google Fonts: Inter & Noto Sans Devanagari (Non-blocking for instant first paint) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" /></noscript>
+    <style>
+      #shopsilo-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background-color: #ffffff;
+        color: #0f172a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        overflow: hidden;
+      }
+      @media (prefers-color-scheme: dark) {
+        #shopsilo-boot-splash {
+          background-color: #090d16;
+          color: #f8fafc;
+        }
+      }
+      .boot-bg-watermark {
+        position: absolute;
+        width: 320px;
+        height: 320px;
+        object-fit: contain;
+        opacity: 0.055;
+        pointer-events: none;
+        user-select: none;
+      }
+      .boot-fg {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .boot-logo {
+        width: 76px;
+        height: 76px;
+        border-radius: 18px;
+        object-fit: contain;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: #ffffff;
+        padding: 6px;
+      }
+      .boot-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .boot-bar-track {
+        width: 140px;
+        height: 3px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.25);
+        overflow: hidden;
+      }
+      .boot-bar-fill {
+        width: 45%;
+        height: 100%;
+        background: #2563eb;
+        border-radius: 9999px;
+        animation: bootSlide 1.1s ease-in-out infinite;
+      }
+      @keyframes bootSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+    </style>
   </head>
   <body>
     <!-- Search Engine Crawler Sitelinks Fallback Header -->
@@ -198,7 +269,16 @@
       </header>
     </noscript>
 
-    <div id="root"></div>
+    <div id="root">
+      <div id="shopsilo-boot-splash" aria-label="Loading ShopSilo">
+        <img src="/mark.png" alt="" class="boot-bg-watermark" aria-hidden="true" />
+        <div class="boot-fg">
+          <img src="/mark.png" alt="ShopSilo" class="boot-logo" />
+          <p class="boot-title">ShopSilo</p>
+          <div class="boot-bar-track"><div class="boot-bar-fill"></div></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

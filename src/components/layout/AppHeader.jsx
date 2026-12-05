@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -16,10 +16,14 @@ import { sessionState } from '../../utils/sessionState';
 
 export const AppHeader = ({ title, subtitle, showBack = false, rightAction = null }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { isHindi } = useLanguage();
   const { cartCount } = useCart();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const isDashboard = location.pathname === '/' || location.pathname === '/explore';
+  const shouldShowBack = showBack || !isDashboard;
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -36,7 +40,7 @@ export const AppHeader = ({ title, subtitle, showBack = false, rightAction = nul
     <>
       <header className="app-header">
         <div className="header-left">
-          {showBack && (
+          {shouldShowBack && (
             <button
               onClick={handleBack}
               className="header-icon-btn"

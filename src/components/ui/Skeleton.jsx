@@ -138,4 +138,51 @@ export const SkeletonShopGrid = ({ count = 4 }) => (
   </div>
 );
 
+/** Generic list row skeleton for Deals, Reservations, and Khata */
+export const SkeletonListCard = () => (
+  <div
+    style={{
+      backgroundColor: 'var(--bg-surface, #ffffff)',
+      border: '1px solid var(--border-subtle, #e2e8f0)',
+      borderRadius: 'var(--radius-card, 12px)',
+      padding: '16px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '10px',
+    }}
+  >
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+      <Skeleton height="16px" width="45%" />
+      <Skeleton height="22px" width="80px" borderRadius="6px" />
+    </div>
+    <Skeleton height="13px" width="75%" />
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+      <Skeleton height="12px" width="35%" />
+      <Skeleton height="32px" width="100px" borderRadius="8px" />
+    </div>
+  </div>
+);
+
+export const SkeletonList = ({ count = 3 }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    {Array.from({ length: count }).map((_, i) => (
+      <SkeletonListCard key={i} />
+    ))}
+  </div>
+);
+
+/** Product Detail page skeleton */
+export const SkeletonDetailPage = () => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '8px 0' }}>
+    <Skeleton width="100%" height="260px" borderRadius="12px" />
+    <Skeleton height="22px" width="75%" />
+    <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+      <Skeleton height="26px" width="90px" />
+      <Skeleton height="16px" width="60px" />
+    </div>
+    <SkeletonListCard />
+    <SkeletonText lines={3} lastLineWidth="50%" />
+  </div>
+);
+
 export const CardSkeleton = SkeletonProductCard;

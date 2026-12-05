@@ -49,7 +49,7 @@ import { isProductInCategory } from '../../utils/categoryMatcher';
 import { getImageUrl } from '../../utils/imageUrl';
 import { useRealtimeStorefront } from '../../hooks/useRealtimeStorefront';
 import { usePageSeo } from '../../hooks/usePageSeo';
-import { BaseModal, ModalHeader, ModalBody, SearchInput, Button, LoadingSpinner, EmptyState, OverflowMenu } from '../../components/ui';
+import { BaseModal, ModalHeader, ModalBody, SearchInput, Button, LoadingSpinner, EmptyState, OverflowMenu, SkeletonProductGrid } from '../../components/ui';
 import { SearchSuggestionsDropdown } from '../../components/customer/SearchSuggestionsDropdown';
 import { DidYouMeanBanner } from '../../components/customer/DidYouMeanBanner';
 import { ZeroDeadEndSearchState } from '../../components/customer/ZeroDeadEndSearchState';
@@ -862,6 +862,7 @@ export const StorefrontScreen = () => {
     <AppLayout
       title={shop?.name || t('nav.explore')}
       showBack={true}
+      onRefresh={loadShopAndProducts}
     >
       {/* 1. Clean Dashboard-Style Store Header (All secondary options tucked in ⋮ menu) */}
       {shop && (
@@ -952,13 +953,9 @@ export const StorefrontScreen = () => {
           />
 
           {loading && products.length === 0 ? (
-            <div style={{ padding: '40px 0', textAlign: 'center' }}>
-              <LoadingSpinner fullScreen={false} message={isHindi ? 'दुकान का कैटलॉग लोड हो रहा है...' : 'Loading store catalog...'} />
-            </div>
+            <SkeletonProductGrid count={6} />
           ) : (isSearchingServer && filteredProducts.length === 0) ? (
-            <div style={{ padding: '40px 0', textAlign: 'center' }}>
-              <LoadingSpinner fullScreen={false} message={isHindi ? 'दुकान के पूरे कैटलॉग में खोज जारी है...' : 'Searching full store catalog...'} />
-            </div>
+            <SkeletonProductGrid count={4} />
           ) : filteredProducts.length === 0 ? (
             searchTerm.trim() ? (
               <ZeroDeadEndSearchState
