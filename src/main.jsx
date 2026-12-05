@@ -53,15 +53,22 @@ if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', handleChunkError);
 }
 
-// Register Service Worker for PWA capabilities
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
+// Unregister any legacy Service Workers and purge stale caches so tablets/mobiles always get latest deploys
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js', { updateViaCache: 'none' })
-      .then((reg) => reg.update().catch(() => {}))
-      .catch((err) => {
-        console.warn('PWA SW registration failed:', err);
-      });
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (const reg of registrations) {
+        reg.unregister().catch(() => {});
+      }
+    }).catch(() => {});
+
+    if ('caches' in window) {
+      caches.keys().then((keys) => {
+        for (const key of keys) {
+          caches.delete(key).catch(() => {});
+        }
+      }).catch(() => {});
+    }
   });
 }
 

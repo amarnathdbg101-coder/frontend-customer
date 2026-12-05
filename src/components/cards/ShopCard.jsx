@@ -34,34 +34,34 @@ const ShopCardInner = ({
     switch (liveStatus) {
       case 'OPEN':
         return {
-          bg: '#dcfce7',
-          border: '#86efac',
-          text: '#15803d',
-          dot: '#16a34a',
+          bg: 'var(--color-success-light)',
+          border: 'var(--color-success-light)',
+          text: 'var(--color-success-text)',
+          dot: 'var(--color-success)',
           label: isHindi ? 'खुली है' : 'OPEN NOW',
         };
       case 'CLOSING_SOON':
         return {
-          bg: '#fffbeb',
-          border: '#fde68a',
-          text: '#92400e',
-          dot: '#f59e0b',
+          bg: 'var(--color-warning-light)',
+          border: 'var(--color-warning-light)',
+          text: 'var(--color-warning-text)',
+          dot: 'var(--color-warning)',
           label: isHindi ? 'जल्द बंद होगी' : 'CLOSING SOON',
         };
       case 'WEEKLY_OFF':
         return {
-          bg: '#faf5ff',
-          border: '#e9d5ff',
-          text: '#6b21a8',
-          dot: '#a855f7',
+          bg: 'var(--bg-surface-subtle)',
+          border: 'var(--border-subtle)',
+          text: 'var(--text-secondary)',
+          dot: 'var(--text-muted)',
           label: isHindi ? 'साप्ताहिक छुट्टी' : 'WEEKLY OFF',
         };
       case 'CLOSED':
         return {
-          bg: '#fee2e2',
-          border: '#fca5a5',
-          text: '#991b1b',
-          dot: '#dc2626',
+          bg: 'var(--color-danger-light)',
+          border: 'var(--color-danger-light)',
+          text: 'var(--color-danger-text)',
+          dot: 'var(--color-danger)',
           label: isHindi ? 'बंद है' : 'CLOSED',
         };
       case 'UNKNOWN':
@@ -79,8 +79,9 @@ const ShopCardInner = ({
   const statusBadge = getStatusBadge();
 
   // Distance & Travel Time Calculation
-  const distKm = s.distance_km != null && !isNaN(s.distance_km)
-    ? Number(s.distance_km)
+  const reportedDistance = Number(s.distance_km);
+  const distKm = s.distance_km != null && Number.isFinite(reportedDistance) && reportedDistance >= 0
+    ? reportedDistance
     : calculateDistanceKm(coords?.lat, coords?.lng, s.latitude, s.longitude);
   const travelInfo = formatTravelTime(distKm, isHindi);
 
@@ -99,16 +100,16 @@ const ShopCardInner = ({
       style={{
         margin: 0,
         padding: '14px',
-        borderRadius: '14px',
+        borderRadius: 'var(--radius-card)',
         border: '1px solid var(--border-subtle, #e2e8f0)',
         backgroundColor: 'var(--bg-surface, #ffffff)',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+        boxShadow: 'var(--shadow-sm)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
         gap: '10px',
         cursor: 'pointer',
-        transition: 'all 0.15s ease-in-out',
+        transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
       }}
     >
       {/* Shop Identity Row */}
@@ -209,7 +210,7 @@ const ShopCardInner = ({
                 e.stopPropagation();
                 onToggleSave?.(s);
               }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 'var(--touch-target-min)', height: 'var(--touch-target-min)', display: 'grid', placeItems: 'center', flexShrink: 0 }}
               aria-label={isSaved ? `Unsave ${s.name}` : `Save ${s.name}`}
             >
               <Heart size={18} color={isSaved ? '#ef4444' : '#94a3b8'} fill={isSaved ? '#ef4444' : 'none'} />
@@ -288,15 +289,16 @@ const ShopCardInner = ({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: '#f1f5f9',
-              color: '#0f172a',
-              border: '1px solid #cbd5e1',
+              backgroundColor: 'var(--bg-surface-subtle)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-subtle)',
               padding: '6px 8px',
               borderRadius: '8px',
+              minHeight: 'var(--touch-target-min)',
             }}
             title={isHindi ? 'गूगल मैप्स पर रास्ता देखें' : 'Directions'}
           >
-            <Navigation size={13} color="#2563eb" />
+            <Navigation size={13} color="var(--color-primary)" />
             <span>{isHindi ? 'रास्ता' : 'Maps'}</span>
           </a>
         )}
@@ -315,15 +317,16 @@ const ShopCardInner = ({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: '#ecfdf5',
-              color: '#065f46',
-              border: '1px solid #a7f3d0',
+              backgroundColor: 'var(--color-success-light)',
+              color: 'var(--color-success-text)',
+              border: '1px solid var(--color-success-light)',
               padding: '6px 8px',
               borderRadius: '8px',
+              minHeight: 'var(--touch-target-min)',
             }}
             title={isHindi ? 'व्हाट्सएप चैट' : 'WhatsApp'}
           >
-            <MessageCircle size={13} color="#10b981" />
+            <MessageCircle size={13} color="var(--color-success)" />
             <span>{isHindi ? 'चैट' : 'Chat'}</span>
           </a>
         )}
@@ -340,11 +343,12 @@ const ShopCardInner = ({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: '#f1f5f9',
-              color: '#0f172a',
-              border: '1px solid #cbd5e1',
+              backgroundColor: 'var(--bg-surface-subtle)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-subtle)',
               padding: '6px 8px',
               borderRadius: '8px',
+              minHeight: 'var(--touch-target-min)',
             }}
           >
             <Phone size={13} />
@@ -362,11 +366,12 @@ const ShopCardInner = ({
             alignItems: 'center',
             justifyContent: 'center',
             gap: '6px',
-            backgroundColor: '#0f172a',
+            backgroundColor: 'var(--color-primary)',
             color: '#ffffff',
-            border: 'none',
-            borderRadius: '8px',
+            border: '1px solid var(--color-primary)',
+            borderRadius: 'var(--radius-md)',
             padding: '6px 10px',
+            minHeight: 'var(--touch-target-min)',
             fontSize: '0.76rem',
             fontWeight: 800,
             cursor: 'pointer',

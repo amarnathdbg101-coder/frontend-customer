@@ -46,39 +46,37 @@ export const getDrivingTimeMinutes = (km) => {
 };
 
 export const formatTravelTime = (km, isHindi = false) => {
-  if (km == null || isNaN(km)) return null;
-  const distStr = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+  const distance = km == null ? NaN : Number(km);
+  if (!Number.isFinite(distance) || distance < 0) return null;
+  const distStr = distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`;
 
-  if (km <= 0.8) {
-    const walkMins = getWalkingTimeMinutes(km);
+  if (distance <= 0.8) {
+    const walkMins = getWalkingTimeMinutes(distance);
     return {
-      icon: '🚶',
       mode: 'walk',
       distStr,
       timeStr: `${walkMins} ${isHindi ? 'मिनट पैदल' : 'mins walk'}`,
-      full: `🚶 ${distStr} (${walkMins} ${isHindi ? 'मिनट पैदल' : 'mins walk'})`,
+      full: `${distStr} (${walkMins} ${isHindi ? 'मिनट पैदल' : 'mins walk'})`,
     };
   }
 
-  if (km <= 35) {
-    const driveMins = getDrivingTimeMinutes(km);
+  if (distance <= 35) {
+    const driveMins = getDrivingTimeMinutes(distance);
     return {
-      icon: '🚗',
       mode: 'drive',
       distStr,
       timeStr: `${driveMins} ${isHindi ? 'मिनट ड्राइव' : 'mins drive'}`,
-      full: `🚗 ${distStr} (${driveMins} ${isHindi ? 'मिनट ड्राइव' : 'mins drive'})`,
+      full: `${distStr} (${driveMins} ${isHindi ? 'मिनट ड्राइव' : 'mins drive'})`,
     };
   }
 
   // Intercity / distant store: show clean distance badge without absurd driving minutes
-  const roundedKm = Math.round(km);
+  const roundedKm = Math.round(distance);
   return {
-    icon: '📍',
     mode: 'distant',
     distStr: `${roundedKm} km`,
     timeStr: isHindi ? 'दूर' : 'away',
-    full: `📍 ${roundedKm} km ${isHindi ? 'दूर' : 'away'}`,
+    full: `${roundedKm} km ${isHindi ? 'दूर' : 'away'}`,
   };
 };
 

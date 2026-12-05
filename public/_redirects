@@ -1,4 +1,6 @@
-# Cloudflare Pages Redirects
+# Cloudflare Pages Redirects & SPA Fallback Route Rules
+
+# Merchant Portal Redirects
 /dashboard    https://shop.shopsilo.in/merchant    302
 /merchant/*   https://shop.shopsilo.in/merchant/:splat 302
 /merchant     https://shop.shopsilo.in/merchant    302
@@ -7,3 +9,5 @@
 /inventory    https://shop.shopsilo.in/inventory   302
 /expenses     https://shop.shopsilo.in/expenses    302
 
+# Single Page App (SPA) Deep Link Catch-All Fallback
+/*            /200.html                            200

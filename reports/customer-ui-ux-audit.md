@@ -102,3 +102,14 @@ Source review mein customer routes (`App.jsx`), shared shell/navigation, Explore
 - `src/components/layout/AppLayout.jsx`, `src/components/layout/BottomNav.jsx`, `src/components/layout/DesktopNavbar.jsx`
 - `src/components/cart/FloatingCartBar.jsx`, `src/components/cart/CartDrawer.jsx`, `src/components/cart/CheckoutModal.jsx`
 - `src/styles/variables.css`, `src/styles/mobile.css`, `src/styles/cards.css`
+
+## Implementation update — 5 December 2026
+
+The approved first pass focused on restrained presentation and trustworthy availability:
+
+- Product inventory with missing, invalid, or negative quantities stays unknown instead of being normalized to zero; the customer sees an availability-check state.
+- Product and shop API failures now show a retryable load error rather than a no-results message.
+- Shop-card status colors and surfaces use shared design tokens, and compact actions meet the existing touch-target minimum.
+- Travel-distance labels no longer include decorative emoji; the Deals screen uses the standard map-pin icon.
+
+Verification: 20 targeted customer tests passed, TypeScript typecheck and production build passed. Oxlint exited successfully; warnings remain in the touched screens. Final visual QA with populated live catalog data and all viewport/theme/language combinations remains outstanding.

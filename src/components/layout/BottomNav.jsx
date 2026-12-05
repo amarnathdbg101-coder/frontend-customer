@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Flame, ShoppingBag, Heart, User } from 'lucide-react';
+import { Home, Tag, ShoppingBag, Heart, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSaved } from '../../context/SavedContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -35,7 +35,7 @@ export const BottomNav = () => {
         onTouchStart={() => preloadRouteOnHover('deals')}
         className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
       >
-        <Flame size={20} color="#f97316" />
+        <Tag size={20} />
         <span>{isHindi ? 'डील्स' : 'Deals'}</span>
       </NavLink>
 

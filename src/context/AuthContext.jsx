@@ -33,15 +33,34 @@ if (typeof window !== 'undefined') {
   } catch (_) {}
 }
 
-const getStoredToken = () => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('shopsilo_token') || null;
-};
-
-const getStoredUser = () => {
+const safeGetStorage = (key) => {
   if (typeof window === 'undefined') return null;
   try {
-    const saved = localStorage.getItem('shopsilo_user');
+    return localStorage.getItem(key) || null;
+  } catch {
+    return null;
+  }
+};
+
+const safeSetStorage = (key, value) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, value);
+  } catch (_) {}
+};
+
+const safeRemoveStorage = (key) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(key);
+  } catch (_) {}
+};
+
+const getStoredToken = () => safeGetStorage('shopsilo_token');
+
+const getStoredUser = () => {
+  try {
+    const saved = safeGetStorage('shopsilo_user');
     return saved ? JSON.parse(saved) : null;
   } catch {
     return null;
@@ -69,8 +88,8 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     setShop(null);
-    localStorage.removeItem('shopsilo_token');
-    localStorage.removeItem('shopsilo_user');
+    safeRemoveStorage('shopsilo_token');
+    safeRemoveStorage('shopsilo_user');
     sessionState.clearAll();
     localCache.clearPrefix('shopsilo_cache_khata_');
     localCache.clearPrefix('shopsilo_cache_reservations_');
@@ -129,8 +148,8 @@ export const AuthProvider = ({ children }) => {
       if (accessToken && userData) {
         setToken(accessToken);
         setUser(userData);
-        localStorage.setItem('shopsilo_token', accessToken);
-        localStorage.setItem('shopsilo_user', JSON.stringify(userData));
+        safeSetStorage('shopsilo_token', accessToken);
+        safeSetStorage('shopsilo_user', JSON.stringify(userData));
 
         if (userData.role === 'shop' || userData.role === 'merchant' || userData.role === 'admin') {
           fetchShopDetails();
@@ -153,8 +172,8 @@ export const AuthProvider = ({ children }) => {
       if (accessToken && userData) {
         setToken(accessToken);
         setUser(userData);
-        localStorage.setItem('shopsilo_token', accessToken);
-        localStorage.setItem('shopsilo_user', JSON.stringify(userData));
+        safeSetStorage('shopsilo_token', accessToken);
+        safeSetStorage('shopsilo_user', JSON.stringify(userData));
       }
       return res;
     } finally {
@@ -173,8 +192,8 @@ export const AuthProvider = ({ children }) => {
       if (accessToken && userObj) {
         setToken(accessToken);
         setUser(userObj);
-        localStorage.setItem('shopsilo_token', accessToken);
-        localStorage.setItem('shopsilo_user', JSON.stringify(userObj));
+        safeSetStorage('shopsilo_token', accessToken);
+        safeSetStorage('shopsilo_user', JSON.stringify(userObj));
       }
       return res;
     } finally {
@@ -186,7 +205,7 @@ export const AuthProvider = ({ children }) => {
   const updateUser = (updatedFields) => {
     setUser((prev) => {
       const updated = { ...(prev || {}), ...updatedFields };
-      localStorage.setItem('shopsilo_user', JSON.stringify(updated));
+      safeSetStorage('shopsilo_user', JSON.stringify(updated));
       return updated;
     });
   };

@@ -30,29 +30,29 @@ export const Badge = ({
 
   const variantStyles = {
     primary: {
-      backgroundColor: 'rgba(79, 70, 229, 0.12)',
-      color: '#4f46e5',
-      border: '1px solid rgba(79, 70, 229, 0.25)',
+      backgroundColor: 'var(--color-primary-light, #eff6ff)',
+      color: 'var(--color-primary, #2563eb)',
+      border: '1px solid rgba(37, 99, 235, 0.2)',
     },
     success: {
-      backgroundColor: 'rgba(16, 185, 129, 0.12)',
-      color: '#059669',
-      border: '1px solid rgba(16, 185, 129, 0.25)',
+      backgroundColor: 'var(--color-success-light, #f0fdf4)',
+      color: 'var(--color-success-text, #15803d)',
+      border: '1px solid #bbf7d0',
     },
     warning: {
-      backgroundColor: 'rgba(245, 158, 11, 0.12)',
-      color: '#d97706',
-      border: '1px solid rgba(245, 158, 11, 0.25)',
+      backgroundColor: 'var(--color-warning-light, #fffbeb)',
+      color: 'var(--color-warning-text, #92400e)',
+      border: '1px solid #fde68a',
     },
     danger: {
-      backgroundColor: 'rgba(239, 68, 68, 0.12)',
-      color: '#dc2626',
-      border: '1px solid rgba(239, 68, 68, 0.25)',
+      backgroundColor: 'var(--color-danger-light, #fef2f2)',
+      color: 'var(--color-danger-text, #991b1b)',
+      border: '1px solid #fecaca',
     },
     info: {
-      backgroundColor: 'rgba(2, 132, 199, 0.12)',
-      color: '#0284c7',
-      border: '1px solid rgba(2, 132, 199, 0.25)',
+      backgroundColor: 'var(--color-info-light, #f0f9ff)',
+      color: 'var(--color-info, #0369a1)',
+      border: '1px solid #bae6fd',
     },
     neutral: {
       backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',

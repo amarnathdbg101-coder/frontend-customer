@@ -200,23 +200,22 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  background-color: var(--color-primary);
   color: #ffffff;
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   height: 32px;
-  padding: 0 11px;
+  padding: 0 12px;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .app-header .header-login-btn:active {
-  transform: scale(0.95);
+  opacity: 0.9;
 }
 
 @media (max-width: 375px) {

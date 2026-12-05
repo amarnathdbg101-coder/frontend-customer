@@ -2,7 +2,7 @@ import { localCache, CACHE_KEYS, DEFAULT_TTL } from '../../utils/localCache.js';
 import { cacheEvents, CACHE_EVENTS } from '../../utils/cacheEvents.js';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Tag, MapPin, Store, Navigation, Sparkles, CheckCircle, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Tag, MapPin, Store, Navigation, CheckCircle, ShoppingBag, ArrowRight } from 'lucide-react';
 import { dealsApi } from '../../api/deals.api';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { EmptyState, Card, Badge, Button } from '../../components/ui';
@@ -262,7 +262,7 @@ export const DealsScreen = () => {
                         gap: '5px',
                       }}
                     >
-                      <Sparkles size={13} /> {deal.discount_text || (isHindi ? 'विशेष ऑफर' : 'Special Deal')}
+                      <Tag size={13} /> {deal.discount_text || (isHindi ? 'विशेष ऑफर' : 'Special Deal')}
                     </span>
 
                     {travel && (
@@ -280,7 +280,7 @@ export const DealsScreen = () => {
                           fontWeight: 700,
                         }}
                       >
-                        <span>{travel.icon}</span>
+                        <MapPin size={13} aria-hidden="true" />
                         <span>{travel.timeStr}</span>
                       </span>
                     )}

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Check, Sparkles, Folder } from 'lucide-react';
+import { Check, LayoutGrid, Folder, Tag } from 'lucide-react';
 import { ALL_CATEGORIES } from '../../constants/categoryData';
 import { useLanguage } from '../../context/LanguageContext';
 import { BaseModal, ModalHeader, ModalBody, SearchInput } from '../ui';
@@ -88,7 +88,7 @@ export const CategoryExplorerModal = ({
               flexShrink: 0,
             }}
           >
-            <Sparkles size={18} />
+            <LayoutGrid size={18} />
           </div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -146,18 +146,18 @@ export const CategoryExplorerModal = ({
             >
               <div
                 style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '10px',
-                  backgroundColor: cat.color ? cat.color + '22' : 'var(--bg-surface-subtle, #f1f5f9)',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
+                  color: 'var(--text-secondary, #475569)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '1.2rem',
                   flexShrink: 0,
                 }}
               >
-                {cat.icon}
+                <Tag size={16} />
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>

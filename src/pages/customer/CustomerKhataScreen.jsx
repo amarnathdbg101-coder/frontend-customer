@@ -591,7 +591,7 @@ export const CustomerKhataScreen = () => {
                             width: '44px',
                             height: '44px',
                             borderRadius: '12px',
-                            background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.12) 0%, rgba(99, 102, 241, 0.2) 100%)',
+                            backgroundColor: 'var(--color-primary-light, #eff6ff)',
                             color: 'var(--color-primary)',
                             display: 'flex',
                             alignItems: 'center',

@@ -687,8 +687,8 @@ export const ProductDetailScreen = () => {
                         style={{
                           width: '100%',
                           height: '175px',
-                          background: 'radial-gradient(circle at 50% 45%, #ffffff 0%, #fbfcfd 60%, #f8fafc 100%)',
-                          borderRadius: '12px',
+                          backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
+                          borderRadius: '8px',
                           overflow: 'hidden',
                           display: 'flex',
                           alignItems: 'center',

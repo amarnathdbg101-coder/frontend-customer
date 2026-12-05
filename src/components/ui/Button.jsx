@@ -50,50 +50,50 @@ export const Button = ({
     primary: {
       background: 'var(--color-primary)',
       color: '#ffffff',
-      border: 'none',
-      boxShadow: '0 2px 5px rgba(79, 70, 229, 0.18)',
+      border: '1px solid var(--color-primary)',
+      boxShadow: 'none',
     },
     secondary: {
-      backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
+      backgroundColor: 'var(--bg-surface, #ffffff)',
       color: 'var(--text-primary, #0f172a)',
-      border: '1px solid var(--border-subtle, #e2e8f0)',
+      border: '1px solid var(--border-strong, #cbd5e1)',
     },
     outline: {
       backgroundColor: 'transparent',
-      color: 'var(--color-primary, #4f46e5)',
-      border: '1.5px solid var(--color-primary, #4f46e5)',
+      color: 'var(--color-primary, #2563eb)',
+      border: '1px solid var(--color-primary, #2563eb)',
     },
     danger: {
-      backgroundColor: 'var(--color-danger, #ef4444)',
+      backgroundColor: 'var(--color-danger, #dc2626)',
       color: '#ffffff',
-      border: 'none',
+      border: '1px solid var(--color-danger, #dc2626)',
     },
     success: {
-      backgroundColor: 'var(--color-success)',
+      backgroundColor: 'var(--color-success, #15803d)',
       color: '#ffffff',
-      border: 'none',
+      border: '1px solid var(--color-success, #15803d)',
     },
     whatsapp: {
       backgroundColor: '#16a34a',
       color: '#ffffff',
-      border: 'none',
-      boxShadow: '0 2px 8px rgba(22, 163, 74, 0.3)',
+      border: '1px solid #16a34a',
+      boxShadow: 'none',
     },
     ghost: {
       backgroundColor: 'transparent',
       color: 'var(--text-secondary, #475569)',
-      border: 'none',
+      border: '1px solid transparent',
     },
     subtle: {
       backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
       color: 'var(--text-secondary, #475569)',
-      border: 'none',
+      border: '1px solid transparent',
     },
   }[variant] || {
     background: 'var(--color-primary)',
     color: '#ffffff',
-    border: 'none',
-    boxShadow: '0 2px 8px rgba(79, 70, 229, 0.25)',
+    border: '1px solid var(--color-primary)',
+    boxShadow: 'none',
   };
 
   return (

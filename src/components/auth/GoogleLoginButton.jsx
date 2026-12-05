@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { API_BASE_URL } from '../../api/client';
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
@@ -28,8 +29,7 @@ export const GoogleLoginButton = ({
 
   useEffect(() => {
     // Pre-warm backend API to avoid cold starts while user prepares to login
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://api.shopsilo.in').replace(/\/+$/, '');
-    fetch(`${apiBase}/health`, { method: 'GET', keepalive: true }).catch(() => {});
+    fetch(`${API_BASE_URL}/health`, { method: 'GET', keepalive: true }).catch(() => {});
 
     // Check if Google Identity Services script is loaded
     const initGIS = () => {
@@ -58,6 +58,7 @@ export const GoogleLoginButton = ({
           },
           auto_select: false,
           cancel_on_tap_outside: true,
+          use_fedcm_for_prompt: false,
         });
 
         if (buttonContainerRef.current) {
@@ -82,8 +83,10 @@ export const GoogleLoginButton = ({
     };
 
     if (!initGIS()) {
+      let attempts = 0;
       const interval = setInterval(() => {
-        if (initGIS()) {
+        attempts += 1;
+        if (initGIS() || attempts >= 20) {
           clearInterval(interval);
         }
       }, 300);
@@ -96,9 +99,21 @@ export const GoogleLoginButton = ({
     if (window.google?.accounts?.id) {
       window.google.accounts.id.prompt((notification) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          console.log('[GoogleLoginButton] One-tap not displayed, using standard button');
+          if (onErrorRef.current) {
+            onErrorRef.current(
+              new Error(
+                'Google Sign-In is blocked in this browser. Please use Email login below or open in Chrome.'
+              )
+            );
+          }
         }
       });
+    } else if (onErrorRef.current) {
+      onErrorRef.current(
+        new Error(
+          'Google Sign-In could not load on this browser. Please use Email login below or open in Chrome.'
+        )
+      );
     }
   };
 

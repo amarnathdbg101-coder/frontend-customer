@@ -143,13 +143,18 @@ export const SearchHeroSection = ({
                 style={{
                   background: 'none',
                   border: 'none',
-                  padding: '4px',
+                  padding: '6px',
+                  minWidth: '32px',
+                  minHeight: '32px',
                   cursor: 'pointer',
-                  color: 'var(--text-muted, #94a3b8)',
+                  color: 'var(--text-muted, #64748b)',
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '6px',
                   flexShrink: 0,
                 }}
+                aria-label={isHindi ? 'खोज साफ़ करें' : 'Clear search'}
                 title={isHindi ? 'साफ़ करें' : 'Clear search'}
               >
                 <X size={16} />
@@ -164,19 +169,19 @@ export const SearchHeroSection = ({
                 onToggleVoiceSearch?.();
               }}
               style={{
-                background: isVoiceListening ? '#fee2e2' : 'var(--bg-surface-subtle, #f8fafc)',
-                border: isVoiceListening ? '1.5px solid #ef4444' : '1px solid var(--border-subtle, #e2e8f0)',
-                borderRadius: '10px',
-                padding: '6px',
+                background: isVoiceListening ? '#fef2f2' : 'var(--bg-surface-subtle, #f1f5f9)',
+                border: isVoiceListening ? '1.5px solid #dc2626' : '1px solid var(--border-subtle, #e2e8f0)',
+                borderRadius: '8px',
+                padding: '7px',
+                minWidth: '34px',
+                minHeight: '34px',
                 cursor: 'pointer',
-                color: isVoiceListening ? '#dc2626' : 'var(--text-secondary, #64748b)',
+                color: isVoiceListening ? '#dc2626' : 'var(--text-secondary, #475569)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
-                boxShadow: isVoiceListening ? '0 0 10px rgba(239, 68, 68, 0.45)' : 'none',
-                animation: isVoiceListening ? 'voiceInlinePulse 1.2s infinite ease-in-out' : 'none',
-                transition: 'all 0.15s ease',
+                transition: 'border-color 0.15s ease, background-color 0.15s ease',
               }}
               title={isVoiceListening ? (isHindi ? 'सुन रहे हैं... रोकें' : 'Listening... click to stop') : (isHindi ? 'बोलकर खोजें' : 'Voice search')}
               aria-label={isVoiceListening ? (isHindi ? 'सुन रहे हैं... रोकें' : 'Listening... click to stop') : (isHindi ? 'बोलकर खोजें' : 'Voice search')}
@@ -196,17 +201,19 @@ export const SearchHeroSection = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                padding: '7px 14px',
-                backgroundColor: '#0f172a',
+                padding: '8px 14px',
+                minHeight: '36px',
+                backgroundColor: 'var(--color-primary, #2563eb)',
                 color: '#ffffff',
                 border: 'none',
-                borderRadius: '10px',
-                fontSize: '0.80rem',
-                fontWeight: 750,
+                borderRadius: '8px',
+                fontSize: '0.82rem',
+                fontWeight: 600,
                 cursor: 'pointer',
                 flexShrink: 0,
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease',
               }}
+              aria-label={isHindi ? 'सामान खोजें' : 'Search products'}
               title={isHindi ? 'खोजें' : 'Search'}
             >
               <Search size={14} />
@@ -242,15 +249,15 @@ export const SearchHeroSection = ({
                 gap: '6px',
                 backgroundColor: 'transparent',
                 border: 'none',
-                color: 'var(--color-primary, #4f46e5)',
-                padding: '4px 2px',
-                fontSize: '0.78rem',
-                fontWeight: 750,
+                color: 'var(--color-primary, #2563eb)',
+                padding: '6px 2px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
               title={isHindi ? 'आस-पास की दुकानों में तुलना करें' : 'Compare nearby stores'}
             >
-              <Scale size={13} color="var(--color-primary, #4f46e5)" aria-hidden="true" />
+              <Scale size={13} color="var(--color-primary, #2563eb)" aria-hidden="true" />
               <span>{isHindi ? 'दुकानों की कीमतें तुलना करें' : 'Compare nearby store prices'} →</span>
             </button>
           </div>
