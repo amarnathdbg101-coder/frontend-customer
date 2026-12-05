@@ -29,8 +29,7 @@ body {
 .product-card:active,
 .category-pill:active,
 .chip:active {
-  transform: scale(0.97) translateZ(0);
-  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 0.9;
 }
 
 /* Buttons */
@@ -53,7 +52,7 @@ body {
 }
 
 .btn:active {
-  transform: scale(0.96);
+  opacity: 0.92;
 }
 
 .btn:disabled {
@@ -63,38 +62,33 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  background-color: var(--color-primary);
   color: var(--text-inverse);
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%);
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+  background-color: var(--color-primary-hover);
 }
 
 .btn-success {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background-color: var(--color-success);
   color: var(--text-inverse);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
 }
 .btn-success:hover:not(:disabled) {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background-color: var(--color-success-hover);
 }
 
 .btn-whatsapp {
-  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  background-color: #16a34a;
   color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+  font-weight: 600;
 }
 .btn-whatsapp:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1ebe5d 0%, #075e54 100%);
+  background-color: #15803d;
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background-color: var(--color-danger);
   color: var(--text-inverse);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
 }
 
 .btn-secondary {
@@ -326,7 +320,7 @@ body {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+  background-color: var(--color-primary-light);
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -957,13 +951,13 @@ body {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background-color: var(--color-primary, #2563eb);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.70rem;
-  font-weight: 800;
+  font-weight: 700;
   flex-shrink: 0;
 }
 
@@ -1008,7 +1002,7 @@ body {
   width: 100%;
   padding: 32px 16px 28px 16px;
   text-align: center;
-  background: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.06) 0%, rgba(248, 250, 252, 0) 70%);
+  background-color: var(--bg-app);
 }
 
 @media (min-width: 768px) {
@@ -1176,7 +1170,7 @@ body {
   justify-content: center;
   padding: 10px 18px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #4f46e5, #4338ca);
+  background-color: var(--color-primary);
   color: #ffffff;
   border: none;
   font-size: 0.88rem;
@@ -1256,16 +1250,10 @@ body {
   color: #16a34a;
 }
 
-.trust-icon.live {
-  color: #0284c7;
-}
-
-.trust-icon.compare {
-  color: #8b5cf6;
-}
-
+.trust-icon.live,
+.trust-icon.compare,
 .trust-icon.reserve {
-  color: #f59e0b;
+  color: var(--color-primary);
 }
 
 /* Dark Mode Harmonization */
@@ -1289,7 +1277,7 @@ body {
 }
 
 [data-theme="dark"] .search-hero-section {
-  background: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.12) 0%, rgba(15, 23, 42, 0) 70%);
+  background-color: var(--bg-app);
 }
 
 /* ==========================================================================
@@ -1977,7 +1965,7 @@ body {
 /* --- 3. Best Nearby Offer --- */
 .best-nearby-offer-card {
   position: relative;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.04) 0%, rgba(22, 163, 74, 0.04) 100%), var(--bg-surface, #ffffff);
+  background-color: var(--bg-surface, #ffffff);
   border: 2px solid var(--color-primary, #2563eb);
   border-radius: 18px;
   padding: 22px;
@@ -2880,7 +2868,7 @@ body {
   width: 100%;
   aspect-ratio: 1 / 1;
   max-height: 440px;
-  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fbfcfd 60%, #f8fafc 100%);
+  background-color: var(--bg-surface-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3230,7 +3218,7 @@ body {
   gap: 5px;
   padding: 4px 10px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  background-color: var(--color-danger-light); color: var(--color-danger-text);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;

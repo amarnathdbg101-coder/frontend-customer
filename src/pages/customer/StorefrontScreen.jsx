@@ -8,7 +8,7 @@ import {
   Phone,
   ShieldCheck,
   Package,
-  Sparkles,
+  Scale,
   ChevronRight,
   Filter,
   Share2,
@@ -817,7 +817,7 @@ export const StorefrontScreen = () => {
       {
         id: 'compare',
         label: isHindi ? 'पास की दुकानों से तुलना' : 'Compare Nearby Stores',
-        icon: <Sparkles size={16} color="#7c3aed" />,
+        icon: <Scale size={16} color="var(--text-primary, #0f172a)" />,
         onClick: () => navigate(`/explore?search=${encodeURIComponent(shop.category || shop.name || '')}&compare=true`),
       },
       ...(shop.phone

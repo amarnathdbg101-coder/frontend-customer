@@ -27,24 +27,24 @@ export const ShopSiloLogo = ({
 
   // Background and icon styling per variant
   let bgStyle = {
-    background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #4338ca 100%)',
-    boxShadow: '0 4px 14px rgba(79, 70, 229, 0.35)',
+    background: 'var(--color-primary, #2563eb)',
+    boxShadow: 'none',
     color: '#ffffff',
   };
 
   if (variant === 'tint') {
     bgStyle = {
-      background: 'var(--color-primary-light, #eef2ff)',
-      border: '1.5px solid rgba(79, 70, 229, 0.18)',
+      background: 'var(--color-primary-light, #eff6ff)',
+      border: '1px solid var(--border-subtle, #e2e8f0)',
       boxShadow: 'none',
-      color: 'var(--color-primary, #4f46e5)',
+      color: 'var(--color-primary, #2563eb)',
     };
   } else if (variant === 'white') {
     bgStyle = {
       background: '#ffffff',
-      border: '1px solid rgba(0, 0, 0, 0.06)',
-      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
-      color: 'var(--color-primary, #4f46e5)',
+      border: '1px solid var(--border-subtle, #e2e8f0)',
+      boxShadow: 'none',
+      color: 'var(--color-primary, #2563eb)',
     };
   }
 

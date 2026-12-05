@@ -45,20 +45,8 @@ export function CategoryBar({ selectedCategoryId, onSelectCategory }) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '1rem', fontWeight: 900, color: 'var(--text-primary)' }}>
-            {isHindi ? 'श्रेणियां (Categories)' : 'Explore by Category'}
-          </span>
-          <span
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              backgroundColor: 'rgba(79, 70, 229, 0.12)',
-              color: 'var(--color-primary)',
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-full)',
-            }}
-          >
-            {ALL_CATEGORIES.length}+
+          <span style={{ fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            {isHindi ? 'श्रेणियां' : 'Categories'}
           </span>
         </div>
 
@@ -70,17 +58,16 @@ export function CategoryBar({ selectedCategoryId, onSelectCategory }) {
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            borderRadius: 'var(--radius-full)',
+            borderRadius: 'var(--radius-md)',
             fontSize: '0.78rem',
-            fontWeight: 800,
+            fontWeight: 600,
             padding: '5px 12px',
-            color: 'var(--color-primary)',
-            borderColor: 'rgba(79, 70, 229, 0.3)',
+            color: 'var(--text-primary)',
           }}
-          title={isHindi ? 'सभी 40+ श्रेणियां देखें' : 'View all 40+ categories'}
+          title={isHindi ? 'सभी श्रेणियां देखें' : 'View all categories'}
         >
           <LayoutGrid size={14} />
-          <span>{isHindi ? 'सभी श्रेणियां देखें' : 'View All'}</span>
+          <span>{isHindi ? 'सभी देखें' : 'View All'}</span>
         </button>
       </div>
 
@@ -105,19 +92,18 @@ export function CategoryBar({ selectedCategoryId, onSelectCategory }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '5px',
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-full)',
+                padding: '5px 12px',
+                borderRadius: 'var(--radius-md)',
                 border: isActive ? '1px solid var(--color-primary)' : '1px solid var(--border-subtle)',
-                backgroundColor: isActive ? 'rgba(79, 70, 229, 0.12)' : 'var(--bg-surface-subtle)',
+                backgroundColor: isActive ? 'var(--color-primary-light)' : 'var(--bg-surface)',
                 color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-                fontSize: '0.74rem',
-                fontWeight: 700,
+                fontSize: '0.76rem',
+                fontWeight: isActive ? 600 : 500,
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'border-color 0.15s ease, background-color 0.15s ease',
               }}
             >
-              <span>{dept.icon}</span>
               <span>{isHindi ? dept.nameHi : dept.nameEn}</span>
             </button>
           );
@@ -166,59 +152,33 @@ export function CategoryBar({ selectedCategoryId, onSelectCategory }) {
             padding: '4px 2px 8px 2px',
           }}
         >
-          {/* "All" Card */}
+          {/* "All" Chip */}
           <button
             type="button"
             onClick={() => onSelectCategory(undefined)}
             style={{
-              display: 'flex',
-              flexDirection: 'column',
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              minWidth: '82px',
-              maxWidth: '82px',
-              padding: '10px 6px',
-              borderRadius: '16px',
-              border: !selectedCategoryId ? '2px solid var(--color-primary)' : '1px solid var(--border-subtle)',
-              backgroundColor: !selectedCategoryId ? 'rgba(79, 70, 229, 0.1)' : 'var(--bg-surface)',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-md)',
+              border: !selectedCategoryId ? '1.5px solid var(--color-primary)' : '1px solid var(--border-subtle)',
+              backgroundColor: !selectedCategoryId ? 'var(--color-primary-light)' : 'var(--bg-surface)',
+              color: !selectedCategoryId ? 'var(--color-primary)' : 'var(--text-primary)',
+              fontSize: '0.8rem',
+              fontWeight: !selectedCategoryId ? 600 : 500,
+              whiteSpace: 'nowrap',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              textAlign: 'center',
-              boxShadow: !selectedCategoryId ? '0 4px 14px rgba(79, 70, 229, 0.25)' : 'none',
+              transition: 'border-color 0.15s ease, background-color 0.15s ease',
+              flexShrink: 0,
             }}
           >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '50%',
-                background: !selectedCategoryId
-                  ? 'linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%)'
-                  : 'var(--bg-surface-subtle)',
-                color: !selectedCategoryId ? '#ffffff' : 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.3rem',
-                marginBottom: '6px',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              ✨
-            </div>
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                color: !selectedCategoryId ? 'var(--color-primary)' : 'var(--text-primary)',
-                lineHeight: 1.15,
-              }}
-            >
-              {isHindi ? 'सभी' : 'All'}
-            </span>
+            {!selectedCategoryId && <Check size={13} strokeWidth={2.5} />}
+            <span>{isHindi ? 'सभी' : 'All'}</span>
           </button>
 
-          {/* Dynamic Category Cards */}
+          {/* Dynamic Category Chips (Clean Monochrome, Zero Rainbow/Emojis) */}
           {railCategories.map((cat) => {
             const isSelected =
               selectedCategoryId === cat.id ||
@@ -232,73 +192,25 @@ export function CategoryBar({ selectedCategoryId, onSelectCategory }) {
                 type="button"
                 onClick={() => onSelectCategory(isSelected ? undefined : cat.id)}
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  minWidth: '86px',
-                  maxWidth: '86px',
-                  padding: '10px 6px',
-                  borderRadius: '16px',
-                  border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--border-subtle)',
-                  backgroundColor: isSelected ? 'rgba(79, 70, 229, 0.1)' : 'var(--bg-surface)',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  border: isSelected ? '1.5px solid var(--color-primary)' : '1px solid var(--border-subtle)',
+                  backgroundColor: isSelected ? 'var(--color-primary-light)' : 'var(--bg-surface)',
+                  color: isSelected ? 'var(--color-primary)' : 'var(--text-primary)',
+                  fontSize: '0.8rem',
+                  fontWeight: isSelected ? 600 : 500,
+                  whiteSpace: 'nowrap',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  textAlign: 'center',
-                  position: 'relative',
-                  boxShadow: isSelected ? '0 4px 14px rgba(79, 70, 229, 0.25)' : 'none',
+                  transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                  flexShrink: 0,
                 }}
               >
-                <div
-                  style={{
-                    width: '46px',
-                    height: '46px',
-                    borderRadius: '50%',
-                    backgroundColor: cat.color ? cat.color + '22' : 'rgba(99, 102, 241, 0.12)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '1.4rem',
-                    marginBottom: '6px',
-                    border: isSelected ? '2px solid var(--color-primary)' : '1px solid transparent',
-                  }}
-                >
-                  {cat.icon}
-                </div>
-                <span
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    color: isSelected ? 'var(--color-primary)' : 'var(--text-primary)',
-                    lineHeight: 1.15,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {isHindi ? cat.nameHi : cat.nameEn}
-                </span>
-
-                {isSelected && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '4px',
-                      right: '4px',
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      backgroundColor: 'var(--color-primary)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Check size={10} strokeWidth={3} />
-                  </div>
-                )}
+                {isSelected && <Check size={13} strokeWidth={2.5} />}
+                <span>{isHindi ? cat.nameHi : cat.nameEn}</span>
               </button>
             );
           })}

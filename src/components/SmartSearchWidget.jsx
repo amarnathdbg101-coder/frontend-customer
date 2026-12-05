@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Search, Sparkles, X, History, ArrowRight, Barcode, Lock, CheckCircle, Tag } from "lucide-react";
+import { Search, X, History, ArrowRight, Barcode, Lock, CheckCircle, Tag } from "lucide-react";
 import { apiClient } from "../api/client";
 import { productApi } from "../api/product.api";
 
@@ -186,14 +186,14 @@ export function SmartSearchWidget({ onSelectProduct, onClose, shopId, shopName, 
             </span>
           </div>
         ) : (
-          <div className="bg-purple-50 dark:bg-purple-950/30 px-4 py-2 flex items-center justify-between border-b border-purple-100 dark:border-purple-900/40 text-purple-700 dark:text-purple-300 text-xs font-bold">
+          <div className="bg-slate-50 dark:bg-slate-800/60 px-4 py-2 flex items-center justify-between border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium">
             <div className="flex items-center gap-2">
-              <Sparkles size={13} />
-              <span>AI Semantic &amp; Hinglish Trigram Search Active</span>
+              <Search size={13} />
+              <span>{isHindi ? "प्रोडक्ट, ब्रांड या बारकोड से खोजें" : "Search by product name, brand, or barcode"}</span>
             </div>
             <div className="flex items-center gap-1.5 opacity-80">
               <Barcode size={13} />
-              <span>Barcode Direct Match</span>
+              <span>{isHindi ? "बारकोड सपोर्ट" : "Barcode supported"}</span>
             </div>
           </div>
         )}

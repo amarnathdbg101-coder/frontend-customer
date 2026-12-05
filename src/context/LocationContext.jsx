@@ -21,10 +21,24 @@ export const LocationProvider = ({ children }) => {
     return saved;
   });
 
-  const [radiusKm, setRadiusKm] = useState(() => {
+  const [radiusKm, setRadiusKmState] = useState(() => {
     const saved = localStorage.getItem('shopsilo_customer_radius');
-    return saved ? parseFloat(saved) : 5; // Default 5 km radius
+    if (saved == null) return 5; // Default 5 km radius
+    const parsed = parseFloat(saved);
+    if (!Number.isFinite(parsed) || parsed < 0) return 5;
+    if (parsed >= 999) return 0; // Normalize legacy "999" to 0 (All India)
+    return parsed;
   });
+
+  const setRadiusKm = useCallback((val) => {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) {
+      setRadiusKmState(0); // 0 = Explicit All-India mode
+      return;
+    }
+    const clamped = Math.min(50, Math.max(0.5, Math.round(num * 10) / 10));
+    setRadiusKmState(clamped);
+  }, []);
 
   const [isDetecting, setIsDetecting] = useState(false);
   const [gpsError, setGpsError] = useState(null);
@@ -85,6 +99,7 @@ export const LocationProvider = ({ children }) => {
       coords,
       locationName,
       radiusKm,
+      isAllIndia: radiusKm === 0,
       setRadiusKm,
       detectLocation,
       setManualLocation,

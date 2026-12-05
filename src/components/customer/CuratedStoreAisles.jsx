@@ -10,7 +10,7 @@
  */
 
 import React, { useMemo } from 'react';
-import { Sparkles, Clock, Star, Gift } from 'lucide-react';
+import { Tag, Clock, TrendingUp, Package } from 'lucide-react';
 import { CuratedProductShelf } from './CuratedProductShelf';
 
 export const CuratedStoreAisles = ({
@@ -84,10 +84,10 @@ export const CuratedStoreAisles = ({
         <CuratedProductShelf
           title={isHindi ? 'बेस्ट डील्स (Best Deals)' : 'Best Deals'}
           subtitle={isHindi ? 'दुकान की सबसे बड़ी छूट और बचत' : 'Biggest savings & discounts nearby'}
-          icon={<Sparkles size={16} color="#dc2626" />}
+          icon={<Tag size={16} />}
           badgeText={isHindi ? 'डील्स' : 'Deals'}
-          badgeBg="#fee2e2"
-          badgeColor="#dc2626"
+          badgeBg="var(--bg-surface-subtle, #f1f5f9)"
+          badgeColor="var(--text-primary, #0f172a)"
           products={allDeals.slice(0, 10)}
           onViewAll={() =>
             handleOpenShelf({
@@ -95,9 +95,9 @@ export const CuratedStoreAisles = ({
               filterKey: 'DEALS_20',
               title: isHindi ? 'बेस्ट डील्स' : 'Best Deals',
               subtitle: isHindi ? 'दुकान की सबसे बड़ी छूट और बचत' : 'Biggest savings & discounts nearby',
-              icon: <Sparkles size={16} color="#dc2626" />,
-              badgeBg: '#fee2e2',
-              badgeColor: '#dc2626',
+              icon: <Tag size={16} />,
+              badgeBg: 'var(--bg-surface-subtle, #f1f5f9)',
+              badgeColor: 'var(--text-primary, #0f172a)',
               products: allDeals,
             })
           }
@@ -115,19 +115,19 @@ export const CuratedStoreAisles = ({
         <CuratedProductShelf
           title={isHindi ? 'हाल ही में जोड़े गए (Recently Added)' : 'Recently Added'}
           subtitle={isHindi ? 'आस-पास की दुकानों में आए नए सामान' : 'Fresh new arrivals in nearby stores'}
-          icon={<Clock size={16} color="#2563eb" />}
+          icon={<Clock size={16} />}
           badgeText={isHindi ? 'नए' : 'New'}
-          badgeBg="#eff6ff"
-          badgeColor="#2563eb"
+          badgeBg="var(--bg-surface-subtle, #f1f5f9)"
+          badgeColor="var(--text-primary, #0f172a)"
           products={allRecentlyAdded.slice(0, 10)}
           onViewAll={() =>
             handleOpenShelf({
               id: 'recently_added',
               title: isHindi ? 'हाल ही में जोड़े गए' : 'Recently Added',
               subtitle: isHindi ? 'आस-पास की दुकानों में आए नए सामान' : 'Fresh new arrivals in nearby stores',
-              icon: <Clock size={16} color="#2563eb" />,
-              badgeBg: '#eff6ff',
-              badgeColor: '#2563eb',
+              icon: <Clock size={16} />,
+              badgeBg: 'var(--bg-surface-subtle, #f1f5f9)',
+              badgeColor: 'var(--text-primary, #0f172a)',
               products: allRecentlyAdded,
             })
           }
@@ -145,10 +145,10 @@ export const CuratedStoreAisles = ({
         <CuratedProductShelf
           title={isHindi ? 'लोकप्रिय उत्पाद (Popular Products)' : 'Popular Products'}
           subtitle={isHindi ? 'ग्राहकों द्वारा सबसे ज्यादा पसंद किए जाने वाले' : 'Most in-demand local preferences'}
-          icon={<Star size={16} color="#854d0e" />}
+          icon={<TrendingUp size={16} />}
           badgeText={isHindi ? 'पॉपुलर' : 'Popular'}
-          badgeBg="#fefce8"
-          badgeColor="#854d0e"
+          badgeBg="var(--bg-surface-subtle, #f1f5f9)"
+          badgeColor="var(--text-primary, #0f172a)"
           products={allPopular.slice(0, 10)}
           onViewAll={() =>
             handleOpenShelf({
@@ -156,9 +156,9 @@ export const CuratedStoreAisles = ({
               filterKey: 'ALL',
               title: isHindi ? 'लोकप्रिय उत्पाद' : 'Popular Products',
               subtitle: isHindi ? 'ग्राहकों द्वारा सबसे ज्यादा पसंद किए जाने वाले' : 'Most in-demand local preferences',
-              icon: <Star size={16} color="#854d0e" />,
-              badgeBg: '#fefce8',
-              badgeColor: '#854d0e',
+              icon: <TrendingUp size={16} />,
+              badgeBg: 'var(--bg-surface-subtle, #f1f5f9)',
+              badgeColor: 'var(--text-primary, #0f172a)',
               products: allPopular,
             })
           }
@@ -176,19 +176,19 @@ export const CuratedStoreAisles = ({
         <CuratedProductShelf
           title={isHindi ? 'फेस्टिवल कलेक्शन (Festival Collection)' : 'Festival Collection'}
           subtitle={isHindi ? 'त्योहारों के उपहार, कपड़े व खास सामान' : 'Festive gifts, apparel, sweets & home decor'}
-          icon={<Gift size={16} color="#c026d3" />}
-          badgeText={isHindi ? 'उत्सव' : 'Festive'}
-          badgeBg="#fdf4ff"
-          badgeColor="#c026d3"
+          icon={<Package size={16} />}
+          badgeText={isHindi ? 'कलेक्शन' : 'Collection'}
+          badgeBg="var(--bg-surface-subtle, #f1f5f9)"
+          badgeColor="var(--text-primary, #0f172a)"
           products={allFestivalCollection.slice(0, 10)}
           onViewAll={() =>
             handleOpenShelf({
               id: 'festival_collection',
               title: isHindi ? 'फेस्टिवल कलेक्शन' : 'Festival Collection',
               subtitle: isHindi ? 'त्योहारों के उपहार, कपड़े व खास सामान' : 'Festive gifts, apparel, sweets & home decor',
-              icon: <Gift size={16} color="#c026d3" />,
-              badgeBg: '#fdf4ff',
-              badgeColor: '#c026d3',
+              icon: <Package size={16} />,
+              badgeBg: 'var(--bg-surface-subtle, #f1f5f9)',
+              badgeColor: 'var(--text-primary, #0f172a)',
               products: allFestivalCollection,
             })
           }

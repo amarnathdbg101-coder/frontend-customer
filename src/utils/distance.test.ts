@@ -35,15 +35,18 @@ describe('Distance & Navigation Utility Tests', () => {
 
   it('should format travel time badge in English and Hindi', () => {
     const walkEng = formatTravelTime(0.5, false);
-    expect(walkEng?.icon).toBe('🚶');
     expect(walkEng?.timeStr).toContain('mins walk');
+    expect(walkEng?.full).toBe('500 m (6 mins walk)');
+    expect(walkEng?.full).not.toMatch(/[🚶🚗📍]/u);
 
     const walkHindi = formatTravelTime(0.5, true);
     expect(walkHindi?.timeStr).toContain('मिनट पैदल');
 
     const driveEng = formatTravelTime(5, false);
-    expect(driveEng?.icon).toBe('🚗');
     expect(driveEng?.timeStr).toContain('mins drive');
+    expect(formatTravelTime('5')).toEqual(driveEng);
+    expect(formatTravelTime(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(formatTravelTime(-1)).toBeNull();
   });
 
   it('should generate valid Google Maps directions URL', () => {

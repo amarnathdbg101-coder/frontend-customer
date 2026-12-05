@@ -49,13 +49,11 @@ export const Card = ({
         ...style,
       }}
       onMouseEnter={variant === 'interactive' ? (e) => {
-        e.currentTarget.style.transform = 'translateY(-2px)';
-        e.currentTarget.style.boxShadow = 'var(--shadow-md)';
+        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
         e.currentTarget.style.borderColor = 'var(--border-strong, #cbd5e1)';
       } : undefined}
       onMouseLeave={variant === 'interactive' ? (e) => {
-        e.currentTarget.style.transform = 'none';
-        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+        e.currentTarget.style.boxShadow = 'none';
         e.currentTarget.style.borderColor = 'var(--border-subtle, #e2e8f0)';
       } : undefined}
       {...props}

@@ -212,18 +212,17 @@ body.lang-hi {
   height: 28px;
   flex: 0 0 28px;
   place-items: center;
-  border-radius: 8px;
-  color: #4f46e5;
-  background: #f5f3ff;
+  border-radius: 6px;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
   font-size: 0.72rem;
-  font-weight: 800;
-  transition: all 0.2s ease;
+  font-weight: 700;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .how-works-step:hover .how-works-step-number {
-  background: #4f46e5;
+  background: var(--color-primary);
   color: #ffffff;
-  transform: scale(1.05);
 }
 
 .how-works-step-copy {
@@ -326,16 +325,16 @@ body.lang-hi {
 }
 
 .product-card {
-  padding: 10px !important;
-  border-radius: 16px !important;
+  padding: 12px !important;
+  border-radius: var(--radius-card, 12px) !important;
   background: var(--bg-surface);
   user-select: auto;
 }
 
 .product-card-image-box {
   aspect-ratio: 1 / 1 !important;
-  border-radius: 14px;
-  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 100%);
+  border-radius: 8px;
+  background-color: var(--bg-surface-subtle, #f8fafc);
 }
 
 .product-card-image {
@@ -345,9 +344,11 @@ body.lang-hi {
 .product-card-discount-badge {
   top: 8px;
   left: 8px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.3);
+  border-radius: 4px;
+  background-color: var(--color-danger-light, #fef2f2);
+  color: var(--color-danger-text, #991b1b);
+  border: 1px solid #fecaca;
+  box-shadow: none;
 }
 
 .product-card-wishlist-btn {
@@ -467,7 +468,7 @@ body.lang-hi {
   display: grid;
   place-items: center;
   color: var(--text-muted);
-  background: linear-gradient(135deg, var(--bg-surface-subtle), var(--bg-surface-raised));
+  background-color: var(--bg-surface-subtle);
 }
 
 .shop-trust-pill {

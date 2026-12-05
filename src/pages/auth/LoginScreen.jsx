@@ -457,9 +457,9 @@ export const LoginScreen = () => {
           style={{
             marginTop: '16px',
             padding: '14px 16px',
-            borderRadius: '14px',
-            background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(124, 58, 237, 0.08) 100%)',
-            border: '1px solid rgba(79, 70, 229, 0.2)',
+            borderRadius: '10px',
+            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
+            border: '1px solid var(--border-subtle, #e2e8f0)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',

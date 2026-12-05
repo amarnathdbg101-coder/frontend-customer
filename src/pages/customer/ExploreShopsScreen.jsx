@@ -69,11 +69,11 @@ import {
 const PAGE_LIMIT = 20;
 
 const RADIUS_OPTIONS = [
-  { label: '1 km', value: 1 },
-  { label: '3 km', value: 3 },
-  { label: '5 km', value: 5 },
-  { label: '10 km', value: 10 },
-  { label: 'All', value: 999 },
+  { label: '1 km', labelHi: '1 किमी', value: 1 },
+  { label: '2 km', labelHi: '2 किमी', value: 2 },
+  { label: '5 km', labelHi: '5 किमी', value: 5 },
+  { label: '10 km', labelHi: '10 किमी', value: 10 },
+  { label: 'All India', labelHi: 'पूरा भारत', value: 0 },
 ];
 
 function extractArray(response, fieldName) {
@@ -87,12 +87,36 @@ function extractArray(response, fieldName) {
   return [];
 }
 
+function normalizeMarketplaceProduct(product) {
+  const p = product || {};
+  const rawQty =
+    p.available_quantity ??
+    p.stock_quantity ??
+    p.inventory?.available_quantity ??
+    p.inventory?.quantity ??
+    p.stock;
+  const hasNumericQty =
+    typeof rawQty === 'number' ||
+    (typeof rawQty === 'string' && rawQty.trim() !== '');
+  const parsedQty = hasNumericQty ? Number(rawQty) : null;
+  const qty = Number.isFinite(parsedQty) && parsedQty >= 0 ? parsedQty : null;
+
+  return {
+    ...p,
+    id: p.id || p.product_id,
+    stock_quantity: qty,
+    available_quantity: qty,
+  };
+}
+
 export const ExploreShopsScreen = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || searchParams.get('search') || '';
   const { coords, locationName, radiusKm, setRadiusKm, detectLocation, setManualLocation, isDetecting } = useLocation();
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [showCustomRadius, setShowCustomRadius] = useState(false);
+  const [customRadiusInput, setCustomRadiusInput] = useState('');
   const { isProductSaved, toggleSaveProduct, isShopSaved, toggleSaveShop } = useSaved();
   const { isHindi, t } = useLanguage();
   const { openCart, cartCount } = useCart();
@@ -107,6 +131,7 @@ export const ExploreShopsScreen = () => {
   const [shops, setShops] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState({ products: false, shops: false });
   const [searchTerm, setSearchTerm] = useState(urlQuery || savedExploreState.searchTerm || '');
   const [selectedCategory, setSelectedCategory] = useState(savedExploreState.selectedCategory || 'All');
   const [activeTab, setActiveTab] = useState(urlQuery ? 'products' : (savedExploreState.activeTab || 'products'));
@@ -252,10 +277,14 @@ export const ExploreShopsScreen = () => {
       const maxPrice = quickFilter === 'UNDER_99' ? 99 : quickFilter === 'UNDER_499' ? 499 : undefined;
       const openNow = showOpenOnly ? true : undefined;
 
+      const isAllIndia = radiusKm === 0;
+      const hasCoords = Boolean(coords?.lat && coords?.lng);
+
       const params = {
-        lat: coords?.lat,
-        lng: coords?.lng,
-        radius_km: radiusKm === 999 ? undefined : radiusKm,
+        lat: !isAllIndia && hasCoords ? coords.lat : undefined,
+        lng: !isAllIndia && hasCoords ? coords.lng : undefined,
+        radius_km: !isAllIndia ? radiusKm : undefined,
+        all_india: isAllIndia ? 'true' : undefined,
         category: categoryParam,
         search: cleanSearch,
         q: cleanSearch,
@@ -266,12 +295,12 @@ export const ExploreShopsScreen = () => {
       };
 
       const [shopsRes, prodsRes] = await Promise.allSettled([
-        shopApi.listPublicShops(params).catch(() => shopApi.listPublicShops({})),
-        (coords?.lat && coords?.lng)
+        shopApi.listPublicShops(params),
+        (!isAllIndia && hasCoords)
           ? productApi.findNearbyProducts({
             lat: coords.lat,
             lng: coords.lng,
-            radius_km: radiusKm === 999 ? 20 : radiusKm,
+            radius_km: radiusKm,
             category: categoryParam,
             search: cleanSearch,
             q: cleanSearch,
@@ -281,30 +310,28 @@ export const ExploreShopsScreen = () => {
             max_price: maxPrice,
             page: 1,
             limit: PAGE_LIMIT,
-          }).catch(() => productApi.listProducts({ page: 1, limit: PAGE_LIMIT, category: categoryParam, search: cleanSearch, q: cleanSearch, sort_by: sortParam }))
-          : productApi.listProducts({ page: 1, limit: PAGE_LIMIT, category: categoryParam, search: cleanSearch, q: cleanSearch, sort_by: sortParam }),
+          })
+          : productApi.listProducts({
+            page: 1,
+            limit: PAGE_LIMIT,
+            all_india: isAllIndia ? 'true' : undefined,
+            category: categoryParam,
+            search: cleanSearch,
+            q: cleanSearch,
+            sort_by: sortParam,
+            open_now: openNow,
+            min_price: minPrice,
+            max_price: maxPrice,
+          }),
       ]);
 
-      let shopList = shopsRes.status === 'fulfilled' ? extractArray(shopsRes.value, 'shops') : [];
-      if (shopList.length === 0 && params.radius_km) {
-        try {
-          const fallbackShops = await shopApi.listPublicShops({});
-          shopList = extractArray(fallbackShops, 'shops');
-        } catch (e) {
-          console.warn('Fallback shops fetch error:', e);
-        }
-      }
-
+      const shopList = shopsRes.status === 'fulfilled' ? extractArray(shopsRes.value, 'shops') : [];
       const prodData = prodsRes.status === 'fulfilled' ? prodsRes.value : null;
-      let rawProdList = extractArray(prodData, 'products');
-      if (rawProdList.length === 0) {
-        try {
-          const fallbackProds = await productApi.listProducts({ page: 1, limit: PAGE_LIMIT });
-          rawProdList = extractArray(fallbackProds, 'products');
-        } catch (e) {
-          console.warn('Fallback products fetch error:', e);
-        }
-      }
+      const rawProdList = extractArray(prodData, 'products');
+      setLoadErrors({
+        shops: shopsRes.status === 'rejected',
+        products: prodsRes.status === 'rejected',
+      });
 
       const totalCount = prodData?.total_count || prodData?.data?.total_count || rawProdList.length;
       const totalPages = prodData?.total_pages || prodData?.data?.total_pages || Math.ceil(totalCount / PAGE_LIMIT);
@@ -315,30 +342,19 @@ export const ExploreShopsScreen = () => {
         setHasMore(true);
       }
 
-      const normalizedProds = rawProdList.map((p) => {
-        const qty = Number(
-          p.available_quantity ??
-          p.stock_quantity ??
-          p.inventory?.available_quantity ??
-          p.inventory?.quantity ??
-          p.stock ??
-          0
-        );
-        return {
-          ...p,
-          id: p.id || p.product_id,
-          stock_quantity: qty,
-          available_quantity: qty,
-        };
-      });
+      const normalizedProds = rawProdList.map(normalizeMarketplaceProduct);
 
-      if (shopList.length > 0) {
+      if (shopsRes.status === 'fulfilled') {
         setShops(shopList);
-        localCache.set(cacheCoordKey, shopList, DEFAULT_TTL.SHOPS);
+        if (shopList.length > 0) {
+          localCache.set(cacheCoordKey, shopList, DEFAULT_TTL.SHOPS);
+        }
       }
-      if (normalizedProds.length > 0) {
+      if (prodsRes.status === 'fulfilled') {
         setProducts(normalizedProds);
-        localCache.set(cacheProdKey, normalizedProds, DEFAULT_TTL.PRODUCTS);
+        if (normalizedProds.length > 0) {
+          localCache.set(cacheProdKey, normalizedProds, DEFAULT_TTL.PRODUCTS);
+        }
       }
     } catch (err) {
       console.error('Failed to load marketplace data:', err);
@@ -392,77 +408,52 @@ export const ExploreShopsScreen = () => {
       try {
         const isCatActive = selectedCategory && selectedCategory !== 'All';
         const categoryParam = isCatActive ? selectedCategory : undefined;
+        const isAllIndia = radiusKm === 0;
+        const hasCoords = Boolean(coords?.lat && coords?.lng);
         const searchParams = {
           search: clean,
           q: clean,
           category: categoryParam,
-          lat: coords?.lat,
-          lng: coords?.lng,
-          radius_km: radiusKm === 999 ? undefined : radiusKm,
+          lat: !isAllIndia && hasCoords ? coords.lat : undefined,
+          lng: !isAllIndia && hasCoords ? coords.lng : undefined,
+          radius_km: !isAllIndia ? radiusKm : undefined,
+          all_india: isAllIndia ? 'true' : undefined,
           page: 1,
           limit: 50,
         };
 
         const [prodRes, shopRes] = await Promise.allSettled([
-          (coords?.lat && coords?.lng)
+          (!isAllIndia && hasCoords)
             ? productApi.findNearbyProducts({
               ...searchParams,
-              radius_km: radiusKm === 999 ? 20 : radiusKm,
-            }).catch(() => productApi.listProducts({ search: clean, q: clean, category: categoryParam, page: 1, limit: 50 }))
-            : productApi.listProducts({ search: clean, q: clean, category: categoryParam, page: 1, limit: 50 }),
-          shopApi.listPublicShops(searchParams).catch(() => shopApi.listPublicShops({ search: clean, q: clean, page: 1, limit: 30 })),
+              radius_km: radiusKm,
+            })
+            : productApi.listProducts(searchParams),
+          shopApi.listPublicShops(searchParams),
         ]);
 
         if (!active) return;
 
         let rawProds = prodRes.status === 'fulfilled' ? extractArray(prodRes.value, 'products') : [];
-        if (rawProds.length === 0 && (coords?.lat && coords?.lng)) {
-          try {
-            const fallbackProds = await productApi.listProducts({ search: clean, q: clean, category: categoryParam, page: 1, limit: 50 });
-            if (active) rawProds = extractArray(fallbackProds, 'products');
-          } catch (e) {
-            console.warn('Fallback products search error:', e);
-          }
-        }
 
-        // If category filter was active and produced 0 results, fallback to search across ALL categories so customer never hits a dead end
+        // If category filter was active and produced 0 results within the same radius, retry across all categories within the SAME radius
         if (rawProds.length === 0 && categoryParam) {
           try {
-            const globalProds = await productApi.listProducts({ search: clean, q: clean, page: 1, limit: 50 });
+            const sameRadiusParams = { ...searchParams, category: undefined };
+            const globalProds = (!isAllIndia && hasCoords)
+              ? await productApi.findNearbyProducts(sameRadiusParams)
+              : await productApi.listProducts(sameRadiusParams);
             if (active) rawProds = extractArray(globalProds, 'products');
           } catch (e) {
-            console.warn('Global products fallback search error:', e);
+            console.warn('Category-relaxed search error:', e);
           }
         }
 
-        let rawShops = shopRes.status === 'fulfilled' ? extractArray(shopRes.value, 'shops') : [];
-        if (rawShops.length === 0 && (coords?.lat && coords?.lng)) {
-          try {
-            const fallbackShops = await shopApi.listPublicShops({ search: clean, q: clean, page: 1, limit: 30 });
-            if (active) rawShops = extractArray(fallbackShops, 'shops');
-          } catch (e) {
-            console.warn('Fallback shops search error:', e);
-          }
-        }
+        const rawShops = shopRes.status === 'fulfilled' ? extractArray(shopRes.value, 'shops') : [];
 
         if (!active) return;
 
-        const normalizedProds = rawProds.map((p) => {
-          const qty = Number(
-            p.available_quantity ??
-            p.stock_quantity ??
-            p.inventory?.available_quantity ??
-            p.inventory?.quantity ??
-            p.stock ??
-            0
-          );
-          return {
-            ...p,
-            id: p.id || p.product_id,
-            stock_quantity: qty,
-            available_quantity: qty,
-          };
-        });
+        const normalizedProds = rawProds.map(normalizeMarketplaceProduct);
 
         const normalizedShops = rawShops.map((s) => ({
           ...s,
@@ -504,11 +495,12 @@ export const ExploreShopsScreen = () => {
       const maxPrice = quickFilter === 'UNDER_99' ? 99 : quickFilter === 'UNDER_499' ? 499 : undefined;
       const openNow = showOpenOnly ? true : undefined;
 
-      if (coords?.lat && coords?.lng) {
+      const isAllIndia = radiusKm === 0;
+      if (!isAllIndia && coords?.lat && coords?.lng) {
         const res = await productApi.findNearbyProducts({
           lat: coords.lat,
           lng: coords.lng,
-          radius_km: radiusKm === 999 ? 20 : radiusKm,
+          radius_km: radiusKm,
           category: categoryParam,
           search: cleanSearch,
           q: cleanSearch,
@@ -526,6 +518,7 @@ export const ExploreShopsScreen = () => {
         const res = await productApi.listProducts({
           page: nextPage,
           limit: PAGE_LIMIT,
+          all_india: isAllIndia ? 'true' : undefined,
           category: categoryParam,
           search: cleanSearch,
           q: cleanSearch,
@@ -622,7 +615,7 @@ export const ExploreShopsScreen = () => {
       const distKm = calculateDistanceKm(coords?.lat, coords?.lng, lat, lng);
       p._distKm = distKm;
 
-      if (distKm != null && radiusKm > 0 && distKm > radiusKm && !debouncedSearch.trim()) {
+      if (distKm != null && radiusKm > 0 && distKm > radiusKm) {
         return false;
       }
 
@@ -689,7 +682,7 @@ export const ExploreShopsScreen = () => {
       const distKm = calculateDistanceKm(coords?.lat, coords?.lng, s.latitude, s.longitude);
       s._distKm = distKm;
 
-      if (distKm != null && radiusKm > 0 && distKm > radiusKm && !debouncedSearch.trim()) {
+      if (distKm != null && radiusKm > 0 && distKm > radiusKm) {
         return false;
       }
 
@@ -788,32 +781,39 @@ export const ExploreShopsScreen = () => {
       },
       { separator: true },
       {
-        id: 'radius_3',
-        label: isHindi ? 'दायरा: 3 किमी' : 'Radius: 3 km',
-        icon: <Compass size={16} color="var(--color-primary, #4f46e5)" />,
-        badge: radiusKm === 3 ? '✓' : null,
-        onClick: () => setRadiusKm(3),
+        id: 'radius_1',
+        label: isHindi ? 'दायरा: 1 किमी' : 'Range: 1 km',
+        icon: <Compass size={16} color="var(--color-primary, #2563eb)" />,
+        badge: radiusKm === 1 ? '✓' : null,
+        onClick: () => setRadiusKm(1),
+      },
+      {
+        id: 'radius_2',
+        label: isHindi ? 'दायरा: 2 किमी' : 'Range: 2 km',
+        icon: <Compass size={16} color="var(--color-primary, #2563eb)" />,
+        badge: radiusKm === 2 ? '✓' : null,
+        onClick: () => setRadiusKm(2),
       },
       {
         id: 'radius_5',
-        label: isHindi ? 'दायरा: 5 किमी' : 'Radius: 5 km',
-        icon: <Compass size={16} color="var(--color-primary, #4f46e5)" />,
+        label: isHindi ? 'दायरा: 5 किमी' : 'Range: 5 km',
+        icon: <Compass size={16} color="var(--color-primary, #2563eb)" />,
         badge: radiusKm === 5 ? '✓' : null,
         onClick: () => setRadiusKm(5),
       },
       {
         id: 'radius_10',
-        label: isHindi ? 'दायरा: 10 किमी' : 'Radius: 10 km',
-        icon: <Compass size={16} color="var(--color-primary, #4f46e5)" />,
+        label: isHindi ? 'दायरा: 10 किमी' : 'Range: 10 km',
+        icon: <Compass size={16} color="var(--color-primary, #2563eb)" />,
         badge: radiusKm === 10 ? '✓' : null,
         onClick: () => setRadiusKm(10),
       },
       {
         id: 'radius_all',
-        label: isHindi ? 'दायरा: सभी (दूरी सीमा नहीं)' : 'Radius: All (No limit)',
-        icon: <Compass size={16} color="var(--color-primary, #4f46e5)" />,
-        badge: radiusKm === 999 ? '✓' : null,
-        onClick: () => setRadiusKm(999),
+        label: isHindi ? 'पूरा भारत (All India)' : 'All India (No limit)',
+        icon: <Compass size={16} color="var(--color-primary, #2563eb)" />,
+        badge: radiusKm === 0 ? '✓' : null,
+        onClick: () => setRadiusKm(0),
       },
       { separator: true },
       {
@@ -895,8 +895,173 @@ export const ExploreShopsScreen = () => {
         isHindi={isHindi}
       />
 
-      {/* 1.5. COMPACT "HOW SHOPSILO WORKS" 3-STEP FLOW GUIDE (Shown on home & when no search results) */}
-      {(!searchTerm || filteredProducts.length === 0) && <HowShopSiloWorksSection />}
+      {/* 1.4. CLEAN ENTERPRISE RANGE SELECTOR BAR (1 km, 2 km, 5 km, 10 km, Custom, All India) */}
+      <div
+        role="region"
+        aria-label={isHindi ? 'दूरी सीमा चुनें' : 'Select search distance range'}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          padding: '8px 0 6px 0',
+          marginBottom: '6px',
+        }}
+      >
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontSize: '0.76rem',
+            fontWeight: 600,
+            color: 'var(--text-secondary, #475569)',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            marginRight: '2px',
+          }}
+        >
+          <MapPin size={13} />
+          <span>{isHindi ? 'दूरी:' : 'Range:'}</span>
+        </span>
+
+        {RADIUS_OPTIONS.map((opt) => {
+          const isActive = radiusKm === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                setShowCustomRadius(false);
+                setRadiusKm(opt.value);
+              }}
+              aria-pressed={isActive}
+              style={{
+                padding: '5px 11px',
+                borderRadius: 'var(--radius-md, 8px)',
+                fontSize: '0.76rem',
+                fontWeight: isActive ? 600 : 500,
+                border: isActive
+                  ? '1px solid var(--color-primary, #2563eb)'
+                  : '1px solid var(--border-subtle, #e2e8f0)',
+                backgroundColor: isActive
+                  ? 'var(--color-primary-light, #eff6ff)'
+                  : 'var(--bg-surface, #ffffff)',
+                color: isActive
+                  ? 'var(--color-primary, #2563eb)'
+                  : 'var(--text-primary, #0f172a)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                transition: 'border-color 0.15s ease, background-color 0.15s ease',
+              }}
+            >
+              {isHindi ? opt.labelHi : opt.label}
+            </button>
+          );
+        })}
+
+        {/* Custom km toggle or inline input */}
+        {!showCustomRadius ? (
+          <button
+            type="button"
+            onClick={() => {
+              setCustomRadiusInput(radiusKm > 0 ? String(radiusKm) : '');
+              setShowCustomRadius(true);
+            }}
+            style={{
+              padding: '5px 11px',
+              borderRadius: 'var(--radius-md, 8px)',
+              fontSize: '0.76rem',
+              fontWeight: ![0, 1, 2, 5, 10].includes(radiusKm) ? 600 : 500,
+              border: ![0, 1, 2, 5, 10].includes(radiusKm)
+                ? '1px solid var(--color-primary, #2563eb)'
+                : '1px solid var(--border-subtle, #e2e8f0)',
+              backgroundColor: ![0, 1, 2, 5, 10].includes(radiusKm)
+                ? 'var(--color-primary-light, #eff6ff)'
+                : 'var(--bg-surface, #ffffff)',
+              color: ![0, 1, 2, 5, 10].includes(radiusKm)
+                ? 'var(--color-primary, #2563eb)'
+                : 'var(--text-secondary, #475569)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
+          >
+            {![0, 1, 2, 5, 10].includes(radiusKm)
+              ? `${radiusKm} km`
+              : (isHindi ? 'कस्टम km' : 'Custom')}
+          </button>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const val = parseFloat(customRadiusInput);
+              if (Number.isFinite(val) && val > 0) {
+                setRadiusKm(val);
+              }
+              setShowCustomRadius(false);
+            }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}
+          >
+            <input
+              type="number"
+              min="0.5"
+              max="50"
+              step="0.5"
+              value={customRadiusInput}
+              onChange={(e) => setCustomRadiusInput(e.target.value)}
+              placeholder="km"
+              aria-label={isHindi ? 'कस्टम दूरी (किमी)' : 'Custom range in km'}
+              autoFocus
+              style={{
+                width: '62px',
+                padding: '4px 8px',
+                borderRadius: 'var(--radius-sm, 6px)',
+                border: '1px solid var(--color-primary, #2563eb)',
+                fontSize: '0.76rem',
+                backgroundColor: 'var(--bg-surface, #ffffff)',
+                color: 'var(--text-primary, #0f172a)',
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                padding: '5px 9px',
+                borderRadius: 'var(--radius-sm, 6px)',
+                border: 'none',
+                backgroundColor: 'var(--color-primary, #2563eb)',
+                color: '#ffffff',
+                fontSize: '0.74rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {isHindi ? 'सेट' : 'Set'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCustomRadius(false)}
+              aria-label={isHindi ? 'बंद करें' : 'Cancel custom range'}
+              style={{
+                padding: '4px',
+                border: 'none',
+                background: 'none',
+                color: 'var(--text-muted, #64748b)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <X size={14} />
+            </button>
+          </form>
+        )}
+      </div>
+
+      {/* Show compact "How ShopSilo Works" only when no products are displayed so discovery comes first */}
+      {filteredProducts.length === 0 && !loading && <HowShopSiloWorksSection />}
 
       {/* 1.8. REDESIGNED SEARCH RESULTS HEADER & FILTER PILLS BAR */}
       <SearchResultHeader
@@ -1057,8 +1222,8 @@ export const ExploreShopsScreen = () => {
                         {s.name}
                       </div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-muted, #64748b)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {dist && <span>📍 {dist}</span>}
-                        {rating > 0 && <span>★ {rating.toFixed(1)}</span>}
+                        {dist && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><MapPin size={11} aria-hidden="true" />{dist}</span>}
+                        {rating > 0 && <span>{rating.toFixed(1)}</span>}
                       </div>
                     </div>
                   </button>
@@ -1078,11 +1243,20 @@ export const ExploreShopsScreen = () => {
                 <LoadingSpinner fullScreen={false} message={isHindi ? 'डेटाबेस में दुकानें खोजी जा रही हैं...' : 'Searching database for shops...'} />
               </div>
             ) : filteredShops.length === 0 ? (
-              <EmptyState
-                icon={Store}
-                title={isHindi ? 'कोई दुकान नहीं मिली' : 'No Shops Found'}
-                description={isHindi ? 'कृपया सर्च या रेडियस फ़िल्टर बदलें' : 'Try adjusting your search or radius'}
-              />
+              loadErrors.shops ? (
+                <EmptyState
+                  icon={Store}
+                  title={isHindi ? 'दुकानें लोड नहीं हो सकीं' : 'Could not load shops'}
+                  description={isHindi ? 'अपना कनेक्शन जाँचें और फिर कोशिश करें।' : 'Check your connection and try again.'}
+                  action={<Button variant="secondary" icon={RefreshCw} onClick={() => loadMarketplaceData()}>{isHindi ? 'फिर कोशिश करें' : 'Try again'}</Button>}
+                />
+              ) : (
+                <EmptyState
+                  icon={Store}
+                  title={isHindi ? 'कोई दुकान नहीं मिली' : 'No Shops Found'}
+                  description={isHindi ? 'कृपया सर्च या रेडियस फ़िल्टर बदलें' : 'Try adjusting your search or radius'}
+                />
+              )
             ) : (
               <div className="customer-shop-grid">
                 {filteredShops.map((s) => (
@@ -1103,7 +1277,14 @@ export const ExploreShopsScreen = () => {
               <LoadingSpinner fullScreen={false} message={isHindi ? 'डेटाबेस में सामान खोजा जा रहा है...' : 'Searching database for products...'} />
             </div>
           ) : filteredProducts.length === 0 ? (
-            searchTerm.trim() ? (
+            loadErrors.products ? (
+              <EmptyState
+                icon={Package}
+                title={isHindi ? 'सामान लोड नहीं हो सका' : 'Could not load products'}
+                description={isHindi ? 'अपना कनेक्शन जाँचें और फिर कोशिश करें।' : 'Check your connection and try again.'}
+                action={<Button variant="secondary" icon={RefreshCw} onClick={() => loadMarketplaceData()}>{isHindi ? 'फिर कोशिश करें' : 'Try again'}</Button>}
+              />
+            ) : searchTerm.trim() ? (
               <ZeroDeadEndSearchState
                 query={searchTerm}
                 onSelectPopular={(term) => {
@@ -1287,8 +1468,9 @@ export const ExploreShopsScreen = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-                  {isHindi ? '📍 अपनी लोकेशन चुनें' : '📍 Select Your Location'}
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <MapPin size={18} aria-hidden="true" />
+                  {isHindi ? 'अपनी लोकेशन चुनें' : 'Select Your Location'}
                 </h3>
                 <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   {isHindi ? 'सटीक दुकान दूरी और डिलीवरी समय देखने के लिए' : 'To see exact store distance and travel times'}

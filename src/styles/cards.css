@@ -6,23 +6,21 @@
 /* ---- Hyperlocal Product Card ---- */
 .product-card {
   margin: 0 !important;
-  padding: 11px;
+  padding: 12px;
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
-  border-radius: 16px;
+  border-radius: var(--radius-card, 12px);
   border: 1px solid var(--border-subtle, #e2e8f0);
   background-color: var(--bg-surface, #ffffff);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), 
-              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 0.2s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   position: relative;
   content-visibility: auto;
   contain-intrinsic-size: 0 320px;
@@ -30,13 +28,12 @@
 }
 
 .product-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.09), 0 6px 12px -2px rgba(15, 23, 42, 0.04);
-  transform: translateY(-3px);
+  border-color: var(--border-strong, #cbd5e1);
+  box-shadow: var(--shadow-sm);
 }
 
 .product-card:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--color-primary, #2563eb);
   outline-offset: 2px;
 }
 
@@ -44,9 +41,9 @@
 .product-card-image-box {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
-  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid rgba(226, 232, 240, 0.7);
+  border-radius: 8px;
+  background-color: var(--bg-surface-subtle, #f8fafc);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   overflow: hidden;
   position: relative;
   display: flex;
@@ -59,13 +56,7 @@
   height: 100%;
   object-fit: contain;
   padding: 10px;
-  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.06));
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s ease;
-}
-
-.product-card:hover .product-card-image {
-  transform: scale(1.06);
-  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.12));
+  transition: opacity 0.15s ease;
 }
 
 .product-card-discount-badge {
@@ -73,14 +64,14 @@
   top: 8px;
   left: 8px;
   z-index: 2;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  color: #ffffff;
+  background-color: var(--color-danger-light, #fef2f2);
+  color: var(--color-danger-text, #991b1b);
+  border: 1px solid #fecaca;
   font-size: 0.68rem;
-  font-weight: 850;
-  padding: 3px 8px;
-  border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.32);
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.01em;
   line-height: 1.2;
 }
 
@@ -88,10 +79,8 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 50%;
   width: 30px;
   height: 30px;
@@ -99,18 +88,13 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   z-index: 2;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .product-card-wishlist-btn:hover {
-  transform: scale(1.12);
-  background: #ffffff;
-}
-
-.product-card-wishlist-btn:active {
-  transform: scale(0.92);
+  border-color: var(--border-strong, #cbd5e1);
+  background: var(--bg-surface-subtle, #f1f5f9);
 }
 
 /* 2. Availability Row */

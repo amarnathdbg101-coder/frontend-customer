@@ -10,7 +10,7 @@
 
 import React, { useMemo } from 'react';
 import {
-  Sparkles,
+  Store,
   MapPin,
   Coins,
   CheckCircle2,
@@ -90,7 +90,7 @@ export const SearchResultHeader = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
-            <Sparkles size={14} color="#10b981" style={{ flexShrink: 0 }} />
+            <Store size={14} color="#15803d" style={{ flexShrink: 0 }} />
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#064e3b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               <span>{isHindi ? `पास की ${uniqueShopCount} दुकानों में उपलब्ध` : `Found in ${uniqueShopCount} nearby shops`}</span>
               {maxSavings > 0 && (
@@ -172,7 +172,9 @@ export const SearchResultHeader = ({
         <button
           type="button"
           onClick={() => {
-            const nextRad = radiusKm === 3 ? 5 : radiusKm === 5 ? 10 : 3;
+            const steps = [1, 2, 5, 10, 0];
+            const idx = steps.indexOf(radiusKm);
+            const nextRad = idx >= 0 ? steps[(idx + 1) % steps.length] : 5;
             setRadiusKm?.(nextRad);
           }}
           style={{
@@ -185,14 +187,18 @@ export const SearchResultHeader = ({
             fontWeight: 700,
             whiteSpace: 'nowrap',
             flexShrink: 0,
-            backgroundColor: radiusKm <= 5 ? 'var(--color-primary-light, #eff6ff)' : 'var(--bg-surface, #ffffff)',
-            border: radiusKm <= 5 ? '1.5px solid var(--color-primary, #2563eb)' : '1px solid var(--border-subtle, #e2e8f0)',
-            color: radiusKm <= 5 ? 'var(--color-primary, #2563eb)' : 'var(--text-primary, #0f172a)',
+            backgroundColor: radiusKm > 0 ? 'var(--color-primary-light, #eff6ff)' : 'var(--bg-surface, #ffffff)',
+            border: radiusKm > 0 ? '1.5px solid var(--color-primary, #2563eb)' : '1px solid var(--border-subtle, #e2e8f0)',
+            color: radiusKm > 0 ? 'var(--color-primary, #2563eb)' : 'var(--text-primary, #0f172a)',
             cursor: 'pointer',
           }}
         >
           <MapPin size={11} />
-          <span>{isHindi ? `${radiusKm}km` : `${radiusKm} km`}</span>
+          <span>
+            {radiusKm === 0
+              ? (isHindi ? 'पूरा भारत' : 'All India')
+              : (isHindi ? `${radiusKm} किमी` : `${radiusKm} km`)}
+          </span>
         </button>
 
         {/* Price Under ₹99 Filter Pill */}
