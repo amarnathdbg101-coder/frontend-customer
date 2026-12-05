@@ -10,4 +10,4 @@
 /expenses     https://shop.shopsilo.in/expenses    302
 
 # Single Page App (SPA) Deep Link Catch-All Fallback
-/*            /200.html                            200
+/*            /index.html                          200
