@@ -8,16 +8,34 @@
 // Strict Private Merchant Blocklist (Zero leakage of internal business metrics)
 export const PRIVATE_MERCHANT_KEYS = new Set([
   'cost_price', 'costprice', 'cost', 'unit_profit', 'profit_margin_pct', 'profit',
-  'margin', 'wholesale_price', 'wholesaleprice', 'purchase_price', 'kharid_price', 'cogs', 'markup',
+  'margin', 'wholesale_price', 'wholesaleprice', 'purchase_price', 'kharid_price', 'buy_price', 'cogs', 'markup',
   'floor_price', 'floorprice', 'min_price', 'bottom_price', 'allow_bargain', 'is_bargain_allowed',
-  'supplier', 'supplier_name', 'distributor', 'distributor_name', 'vendor',
-  'dealer', 'dealer_name', 'dealer_phone', 'wholesaler',
-  'reorder_point', 'reorder_qty', 'threshold', 'stock_alert_threshold',
-  'low_stock_threshold', 'min_stock', 'inventory',
-  'barcode', 'sku', 'id', 'uuid', 'shop_id', 'user_id', 'internal_code',
+  'supplier', 'supplier_name', 'supplier_phone', 'supplier_id',
+  'distributor', 'distributor_name', 'distributor_phone',
+  'vendor', 'vendor_name', 'vendor_phone', 'vendor_id',
+  'dealer', 'dealer_name', 'dealer_phone', 'dealer_id',
+  'wholesaler', 'wholesaler_name', 'wholesaler_phone', 'wholesaler_id', 'wholesaler_address', 'wholesaler_gstin', 'wholesaler_notes',
+  'reorder_point', 'reorder_qty', 'default_reorder_packs', 'threshold', 'stock_alert_threshold',
+  'low_stock_threshold', 'min_stock', 'inventory', 'storage_bin',
+  'barcode', 'sku', 'id', 'uuid', 'shop_id', 'user_id', 'internal_code', 'internal_id',
   'is_price_public', 'ispricepublic', 'hide_price', 'price_public', 'is_public', 'is_active', 'is_featured',
   'category_id', 'category_slug'
 ]);
+
+const PRIVATE_MERCHANT_SUBSTRINGS = [
+  'wholesaler', 'supplier', 'dealer', 'vendor', 'distributor',
+  'cost_price', 'floor_price', 'purchase_price', 'kharid',
+  'unit_profit', 'profit_margin', 'reorder_'
+];
+
+export function isPrivateMerchantKey(rawKey = '') {
+  const lower = String(rawKey).trim().toLowerCase();
+  if (!lower) return false;
+  if (PRIVATE_MERCHANT_KEYS.has(lower)) return true;
+  const snake = lower.replace(/[\s-]+/g, '_');
+  if (PRIVATE_MERCHANT_KEYS.has(snake)) return true;
+  return PRIVATE_MERCHANT_SUBSTRINGS.some((sub) => snake.includes(sub));
+}
 
 /**
  * Clean & normalize human-readable specification label
@@ -194,7 +212,7 @@ export function parseProductDetails(product, isHindi = false) {
     if (typeof val === 'boolean') continue;
 
     const lowerKey = key.toLowerCase().trim();
-    if (PRIVATE_MERCHANT_KEYS.has(lowerKey)) continue;
+    if (isPrivateMerchantKey(lowerKey)) continue;
     if (seenKeys.has(lowerKey)) continue;
 
     seenKeys.add(lowerKey);

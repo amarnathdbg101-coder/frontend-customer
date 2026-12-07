@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useRef, useContext } from 'react';
+import { isPrivateMerchantKey } from '../../utils/productDetailsHelper';
 import {
   X,
   Package,
@@ -170,24 +171,14 @@ export const ProductDetailModal = ({
 
   const brand = combinedSpecs.brand || combinedSpecs.Brand || combinedSpecs.company || '';
 
-  // Strict Private Merchant Blocklist
-  const PRIVATE_KEYS = [
-    'cost_price', 'costprice', 'cost', 'unit_profit', 'profit_margin_pct', 'profit',
-    'margin', 'wholesale_price', 'wholesaleprice', 'purchase_price', 'kharid_price', 'cogs', 'markup',
-    'floor_price', 'floorprice', 'min_price', 'bottom_price', 'allow_bargain', 'is_bargain_allowed',
-    'supplier', 'supplier_name', 'distributor', 'distributor_name', 'vendor',
-    'dealer', 'dealer_name', 'dealer_phone', 'wholesaler',
-    'reorder_point', 'reorder_qty', 'threshold', 'stock_alert_threshold',
-    'low_stock_threshold', 'min_stock', 'inventory',
-    'barcode', 'sku', 'id', 'uuid', 'shop_id', 'user_id', 'internal_code',
-    'is_price_public', 'ispricepublic', 'hide_price', 'price_public', 'is_public', 'is_active', 'is_featured',
-    'category', 'category_name', 'category_id', 'category_slug', 'unit'
-  ];
+  // Strict Private Merchant Blocklist (shared helper + modal-specific already-displayed fields)
+  const MODAL_DUPLICATE_KEYS = new Set(['category', 'category_name', 'unit']);
 
   const safeAttributes = Object.entries(combinedSpecs).filter(([key, val]) => {
     if (val === null || val === undefined || val === '') return false;
     if (typeof val === 'boolean') return false;
-    if (PRIVATE_KEYS.includes(key.toLowerCase().trim())) return false;
+    const lower = key.toLowerCase().trim();
+    if (isPrivateMerchantKey(lower) || MODAL_DUPLICATE_KEYS.has(lower)) return false;
     return true;
   });
 
