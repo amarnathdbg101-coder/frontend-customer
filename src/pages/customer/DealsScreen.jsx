@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Percent,
   Search,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { useLocation } from '../../context/LocationContext';
@@ -19,8 +20,9 @@ const DEAL_CATEGORIES = [
   { id: 'all', label: 'All Deals', labelHi: 'सभी डील्स' },
   { id: 'electronics', label: 'Electronics', labelHi: 'इलेक्ट्रॉनिक्स' },
   { id: 'grocery', label: 'Kirana & Grocery', labelHi: 'किराना' },
+  { id: 'pharmacy', label: 'Pharmacy', labelHi: 'फार्मेसी' },
   { id: 'fashion', label: 'Fashion', labelHi: 'फैशन' },
-  { id: 'food', label: 'Food & Bakery', labelHi: 'बेकरी और फ़ूड' },
+  { id: 'home', label: 'Home & Kitchen', labelHi: 'होम एंड किचन' },
 ];
 
 export const DealsScreen = () => {
@@ -33,14 +35,16 @@ export const DealsScreen = () => {
   const [deals, setDeals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [copiedCode, setCopiedCode] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
 
-  // Hook into your real deals API here if available
+  // Connect your real deals API here
   useEffect(() => {
     setLoading(false);
-    // Example structure when merchants post live deals:
+    // Expected deal object structure from backend:
     // setDeals([
     //   {
     //     id: 'd1',
+    //     shopId: 's1',
     //     shopName: 'Gupta Kirana Store',
     //     category: 'grocery',
     //     title: 'Flat ₹100 Off on Monthly Ration',
@@ -48,6 +52,7 @@ export const DealsScreen = () => {
     //     code: 'SILO100',
     //     discountBadge: '₹100 OFF',
     //     expiresIn: 'Ends in 2 days',
+    //     imageUrl: 'https://...', // Offer / Product image URL
     //   },
     // ]);
   }, [radiusKm]);
@@ -59,7 +64,7 @@ export const DealsScreen = () => {
       const matchQuery =
         !q ||
         (deal.title || '').toLowerCase().includes(q) ||
-        (deal.shopName || '').toLowerCase().includes(q) ||
+        (deal.shopName || deal.shop_name || '').toLowerCase().includes(q) ||
         (deal.code || '').toLowerCase().includes(q);
       return matchCat && matchQuery;
     });
@@ -70,6 +75,10 @@ export const DealsScreen = () => {
     navigator.clipboard?.writeText(code);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  const handleImageError = (id) => {
+    setBrokenImages((prev) => ({ ...prev, [id]: true }));
   };
 
   return (
@@ -234,7 +243,7 @@ export const DealsScreen = () => {
             </div>
           </div>
 
-          {/* Deals List OR Upgraded Empty State Card */}
+          {/* Deals List with Offer Photo OR Clean Empty State */}
           {loading ? (
             <div
               style={{
@@ -328,114 +337,198 @@ export const DealsScreen = () => {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {filteredDeals.map((deal) => (
-                <div
-                  key={deal.id}
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    border: '1px solid #e2e8f0',
-                    padding: '16px',
-                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
-                  }}
-                >
+              {filteredDeals.map((deal) => {
+                const imgSrc = deal.imageUrl || deal.image_url || deal.banner_url;
+                const showPhoto = Boolean(imgSrc) && !brokenImages[deal.id];
+                const discountText = deal.discountBadge || deal.discount_badge || 'OFFER';
+
+                return (
                   <div
+                    key={deal.id}
                     style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      justifyContent: 'space-between',
-                      gap: '10px',
-                      marginBottom: '10px',
+                      background: '#ffffff',
+                      borderRadius: '16px',
+                      border: '1px solid #e2e8f0',
+                      padding: '14px',
+                      boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
                     }}
                   >
-                    <div>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: '#d97706',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.03em',
-                        }}
-                      >
-                        {deal.shopName}
-                      </span>
-                      <h4
-                        style={{
-                          fontSize: '15px',
-                          fontWeight: 800,
-                          color: '#0f172a',
-                          margin: '3px 0 4px',
-                        }}
-                      >
-                        {deal.title}
-                      </h4>
-                      <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>
-                        {deal.subtitle}
-                      </p>
-                    </div>
-
-                    <span
+                    {/* Top Section: Offer Image + Details */}
+                    <div
                       style={{
-                        flexShrink: 0,
-                        padding: '5px 10px',
-                        borderRadius: '10px',
-                        background: '#fef3c7',
-                        color: '#b45309',
-                        fontSize: '11.5px',
-                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '12px',
+                        marginBottom: '12px',
                       }}
                     >
-                      {deal.discountBadge}
-                    </span>
-                  </div>
+                      {/* Offer Image Thumbnail with Amber Discount Badge */}
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '92px',
+                          height: '92px',
+                          borderRadius: '12px',
+                          overflow: 'hidden',
+                          background: '#f1f5f9',
+                          border: '1px solid #e2e8f0',
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {showPhoto ? (
+                          <img
+                            src={imgSrc}
+                            alt={deal.title}
+                            onError={() => handleImageError(deal.id)}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              gap: '4px',
+                              color: '#94a3b8',
+                            }}
+                          >
+                            <ImageIcon size={22} />
+                            <span style={{ fontSize: '9px', fontWeight: 700 }}>OFFER</span>
+                          </div>
+                        )}
 
-                  {/* Coupon Code Copy Strip */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingTop: '10px',
-                      borderTop: '1px dashed #cbd5e1',
-                    }}
-                  >
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: '6px',
+                            left: '6px',
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            background: '#d97706',
+                            color: '#ffffff',
+                            fontSize: '10px',
+                            fontWeight: 800,
+                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+                          }}
+                        >
+                          {discountText}
+                        </span>
+                      </div>
+
+                      {/* Right Deal Info */}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <span
+                          style={{
+                            display: 'block',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            color: '#d97706',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.03em',
+                          }}
+                        >
+                          {deal.shopName || deal.shop_name}
+                        </span>
+                        <h4
+                          style={{
+                            fontSize: '15px',
+                            fontWeight: 800,
+                            color: '#0f172a',
+                            margin: '3px 0 4px',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {deal.title}
+                        </h4>
+                        <p
+                          style={{
+                            fontSize: '12px',
+                            color: '#64748b',
+                            margin: '0 0 8px',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {deal.subtitle || deal.description}
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => navigate('/')}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            color: '#115e59',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{isHindi ? 'ऑफ़र देखें' : 'View Offer'}</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Bottom Dashed Strip: Expiry + One-Tap Coupon Copy */}
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '5px',
-                        fontSize: '11.5px',
-                        color: '#64748b',
+                        justifyContent: 'space-between',
+                        paddingTop: '10px',
+                        borderTop: '1px dashed #cbd5e1',
                       }}
                     >
-                      <Clock size={13} />
-                      <span>{deal.expiresIn}</span>
-                    </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          fontSize: '11.5px',
+                          color: '#64748b',
+                        }}
+                      >
+                        <Clock size={13} />
+                        <span>{deal.expiresIn || deal.expires_in || 'Limited time'}</span>
+                      </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(deal.code)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '6px 12px',
-                        borderRadius: '8px',
-                        background: copiedCode === deal.code ? '#dcfce7' : '#f0fdfa',
-                        border: '1px dashed #115e59',
-                        color: copiedCode === deal.code ? '#166534' : '#115e59',
-                        fontSize: '12px',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <span>{deal.code}</span>
-                      {copiedCode === deal.code ? <Check size={13} /> : <Copy size={13} />}
-                    </button>
+                      {deal.code && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(deal.code)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            background: copiedCode === deal.code ? '#dcfce7' : '#f0fdfa',
+                            border: '1px dashed #115e59',
+                            color: copiedCode === deal.code ? '#166534' : '#115e59',
+                            fontSize: '12px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{deal.code}</span>
+                          {copiedCode === deal.code ? <Check size={13} /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
