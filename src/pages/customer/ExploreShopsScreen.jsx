@@ -95,29 +95,22 @@ function extractArray(response, fieldName) {
 
 const DukanVectorArt = () => (
   <svg width="132" height="104" viewBox="0 0 160 125" fill="none" aria-hidden="true">
-    {/* Soft ground shadow */}
     <ellipse cx="82" cy="114" rx="68" ry="6" fill="#e7d5be" />
-    {/* Store Building */}
     <rect x="26" y="42" width="76" height="68" rx="4" fill="#fff7ed" stroke="#9a3412" strokeWidth="2.2" />
-    {/* DUKAN Signboard */}
     <rect x="40" y="14" width="48" height="18" rx="4" fill="#fef3c7" stroke="#9a3412" strokeWidth="2.2" />
     <text x="64" y="26" textAnchor="middle" fill="#9a3412" fontSize="9.5" fontWeight="800" fontFamily="sans-serif">
       DUKAN
     </text>
-    {/* Striped Awning */}
     <path d="M20 42 L28 32 H100 L108 42 Z" fill="#ea580c" stroke="#9a3412" strokeWidth="2" />
     <path d="M36 32 L32 42 H46 L48 32 Z" fill="#fff7ed" />
     <path d="M60 32 L58 42 H72 L70 32 Z" fill="#fff7ed" />
     <path d="M84 32 L84 42 H98 L92 32 Z" fill="#fff7ed" />
-    {/* Store Counter & Shopkeeper */}
     <rect x="34" y="72" width="52" height="38" fill="#fed7aa" stroke="#9a3412" strokeWidth="2" />
     <circle cx="52" cy="57" r="6.5" fill="#fdba74" stroke="#9a3412" strokeWidth="1.8" />
     <path d="M42 72 C42 65 62 65 62 72" fill="#115e59" stroke="#9a3412" strokeWidth="1.8" />
-    {/* Customer Receiving Bag */}
     <circle cx="88" cy="54" r="6.5" fill="#fdba74" stroke="#9a3412" strokeWidth="1.8" />
     <path d="M78 75 C78 65 98 65 98 75 V110 H78 Z" fill="#ea580c" stroke="#9a3412" strokeWidth="1.8" />
     <rect x="65" y="68" width="12" height="14" rx="2" fill="#fbbf24" stroke="#9a3412" strokeWidth="1.8" />
-    {/* Orange Delivery Scooter */}
     <circle cx="114" cy="103" r="8" fill="#334155" stroke="#9a3412" strokeWidth="2" />
     <circle cx="114" cy="103" r="3" fill="#cbd5e1" />
     <circle cx="142" cy="103" r="8" fill="#334155" stroke="#9a3412" strokeWidth="2" />
@@ -140,7 +133,7 @@ export const ExploreShopsScreen = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showRadiusDropdown, setShowRadiusDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFeedTab, setActiveFeedTab] = useState('products'); // 'products' | 'shops'
+  const [activeFeedTab, setActiveFeedTab] = useState('products');
 
   // Backend Marketplace Data
   const [shops, setShops] = useState([]);
@@ -148,6 +141,14 @@ export const ExploreShopsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [inspectedProduct, setInspectedProduct] = useState(null);
   const [inspectedShop, setInspectedShop] = useState(null);
+
+  // Automatic Hero Banner Slider (every 3 seconds)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
 
   const loadMarketplaceData = useCallback(async () => {
     setLoading(true);
@@ -249,7 +250,6 @@ export const ExploreShopsScreen = () => {
           }}
         >
           <div style={{ maxWidth: '760px', margin: '0 auto', padding: '12px 16px 14px' }}>
-            {/* Top Row: Menu + ShopSilo Brand + Language/Cart/Profile */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <button
@@ -527,7 +527,7 @@ export const ExploreShopsScreen = () => {
             </div>
           </div>
 
-          {/* Warm Peach Hero Promo Banner Card (Matches Screenshot) */}
+          {/* Warm Peach Auto-Sliding Hero Promo Banner Card */}
           <div
             style={{
               position: 'relative',
@@ -537,11 +537,10 @@ export const ExploreShopsScreen = () => {
               padding: '20px 20px 16px',
               marginBottom: '18px',
               boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
-              transition: 'background 0.3s ease',
+              transition: 'background 0.4s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-              {/* Left Copy */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span
                   style={{
@@ -590,7 +589,6 @@ export const ExploreShopsScreen = () => {
                 </button>
               </div>
 
-              {/* Right Illustration */}
               <div style={{ flexShrink: 0 }}>
                 {activeSlide.illustration === 'dukan' ? (
                   <DukanVectorArt />
@@ -614,7 +612,6 @@ export const ExploreShopsScreen = () => {
               </div>
             </div>
 
-            {/* Right Floating Next Arrow Button */}
             <button
               type="button"
               onClick={handleNextSlide}
@@ -640,7 +637,6 @@ export const ExploreShopsScreen = () => {
               <ChevronRight size={16} />
             </button>
 
-            {/* Bottom Carousel Dots */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '8px' }}>
               {HERO_SLIDES.map((s, idx) => (
                 <button
@@ -663,7 +659,7 @@ export const ExploreShopsScreen = () => {
             </div>
           </div>
 
-          {/* 2-Column Pill Tabs: सामान (Products) & दुकानें (Shops) */}
+          {/* 2-Column Pill Tabs */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
             <button
               type="button"
@@ -716,7 +712,7 @@ export const ExploreShopsScreen = () => {
             </button>
           </div>
 
-          {/* Marketplace Content / Empty State Card */}
+          {/* Marketplace Content */}
           {loading ? (
             <div
               style={{
@@ -829,7 +825,6 @@ export const ExploreShopsScreen = () => {
         </main>
       </div>
 
-      {/* Product & Shop Detail Modals */}
       {inspectedProduct && (
         <ProductDetailModal
           product={inspectedProduct}
