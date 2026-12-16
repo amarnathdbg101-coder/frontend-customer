@@ -21,6 +21,10 @@ export const AppHeader = ({ title, subtitle, showBack = false, rightAction = nul
   const { isHindi } = useLanguage();
   const { cartCount } = useCart();
   const [drawerOpen, setDrawerOpen] = useState(false);
+   if (location.pathname === '/' || location.pathname === '/explore') {
+  return null;
+}
+
 
   const isDashboard = location.pathname === '/' || location.pathname === '/explore';
   const shouldShowBack = showBack || !isDashboard;
