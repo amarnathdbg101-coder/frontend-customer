@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import bagImg from '../../assets/hero.png';
+import bagImg from '../../assets/bag.png';
 
 const SLIDES = [
   { id: 1, bg: '#dfd9cc', isRealBag: true },
