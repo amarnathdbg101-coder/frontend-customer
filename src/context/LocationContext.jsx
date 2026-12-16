@@ -36,7 +36,7 @@ export const LocationProvider = ({ children }) => {
       setRadiusKmState(0); // 0 = Explicit All-India mode
       return;
     }
-    const clamped = Math.min(50, Math.max(0.5, Math.round(num * 10) / 10));
+    const clamped = Math.min(500, Math.max(0.5, Math.round(num * 10) / 10));
     setRadiusKmState(clamped);
   }, []);
 
@@ -63,29 +63,47 @@ export const LocationProvider = ({ children }) => {
 
   // Detect location via device GPS
   const detectLocation = useCallback(() => {
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setGpsError('GPS requires HTTPS or localhost. Please select your area below.');
+      setIsDetecting(false);
+      return;
+    }
     if (!navigator.geolocation) {
-      setGpsError('Geolocation is not supported by your browser');
+      setGpsError('Geolocation is not supported by your browser.');
       return;
     }
     setIsDetecting(true);
     setGpsError(null);
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const newCoords = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         };
         setCoords(newCoords);
-        setLocationName('Current GPS Location');
+        setLocationName('Current GPS');
         setIsDetecting(false);
+        try {
+          const resp = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${newCoords.lat}&lon=${newCoords.lng}&zoom=14`
+          );
+          if (resp.ok) {
+            const data = await resp.json();
+            const addr = data?.address || {};
+            const label = addr.suburb || addr.village || addr.town || addr.city || addr.state_district;
+            if (label) setLocationName(label);
+          }
+        } catch {
+          // Keep 'Current GPS' label if reverse geocode fails
+        }
       },
       (error) => {
         console.warn('GPS location access denied or failed:', error);
-        setGpsError('Could not access GPS. Using default area.');
+        setGpsError('Location permission denied or unavailable. Please pick your area below.');
         setIsDetecting(false);
       },
-      { timeout: 10000, enableHighAccuracy: true }
+      { timeout: 10000, enableHighAccuracy: false, maximumAge: 60000 }
     );
   }, []);
 

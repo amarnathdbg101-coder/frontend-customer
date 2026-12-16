@@ -23,6 +23,7 @@ import { productApi } from '../../api/product.api';
 import { shopApi } from '../../api/shop.api';
 import { reservationApi } from '../../api/reservation.api';
 import { cacheEvents, CACHE_EVENTS } from '../../utils/cacheEvents';
+import { localCache } from '../../utils/localCache';
 import { getImageUrl, extractFirstImage } from '../../utils/imageUrl';
 import { calculateDistanceKm } from '../../utils/distance';
 import { useRealtimeStorefront } from '../../hooks/useRealtimeStorefront';
@@ -88,6 +89,32 @@ export const ProductDetailScreen = () => {
   const [similarProducts, setSimilarProducts] = useState([]);
   const [loading, setLoading] = useState(!location.state?.product);
   const [error, setError] = useState(null);
+
+  // Always start at the top when opening a product page
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [productId]);
+
+  // Persist genuinely viewed products in device cache for "Recently Viewed" strip
+  useEffect(() => {
+    if (!product || (!product.id && !product.product_id)) return;
+    try {
+      const key = 'shopsilo_cache_recently_viewed';
+      const existing = localCache.get(key);
+      const list = Array.isArray(existing) ? existing : [];
+      const pid = product.id || product.product_id;
+      const entry = {
+        ...product,
+        id: pid,
+      };
+      const updated = [entry, ...list.filter((item) => (item.id || item.product_id) !== pid)].slice(0, 8);
+      localCache.set(key, updated, 1440);
+    } catch {
+      // Ignore cache write errors
+    }
+  }, [product]);
 
   const seoPrice = Number(product?.price || product?.selling_price || 0);
   const isSeoPricePublic =
