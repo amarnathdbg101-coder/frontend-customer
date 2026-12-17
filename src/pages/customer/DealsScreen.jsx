@@ -252,7 +252,7 @@ export const DealsScreen = () => {
                 border: '1px solid #e2e8f0',
                 padding: '44px 16px',
                 textAlign: 'center',
-                color: '#64748b',
+                color: '#ffffff',
                 fontSize: '13.5px',
               }}
             >
@@ -282,7 +282,7 @@ export const DealsScreen = () => {
                   margin: '0 auto 14px',
                 }}
               >
-                <Tag size={26} color="#4d5fd3" />
+                <Tag size={26} color="#ffffff" />
               </div>
 
               <h3
@@ -321,7 +321,7 @@ export const DealsScreen = () => {
                   gap: '6px',
                   padding: '10px 18px',
                   borderRadius: '12px',
-                  background: '#436083',
+                  background: '#d9e1b1',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '13px',
@@ -440,7 +440,7 @@ export const DealsScreen = () => {
                           style={{
                             fontSize: '15px',
                             fontWeight: 800,
-                            color: '#0f172a',
+                            color: '#2e4884',
                             margin: '3px 0 4px',
                             lineHeight: 1.3,
                           }}
@@ -450,7 +450,7 @@ export const DealsScreen = () => {
                         <p
                           style={{
                             fontSize: '12px',
-                            color: '#64748b',
+                            color: '#5e4051',
                             margin: '0 0 8px',
                             lineHeight: 1.4,
                           }}
@@ -470,7 +470,7 @@ export const DealsScreen = () => {
                             padding: 0,
                             fontSize: '12px',
                             fontWeight: 700,
-                            color: '#115e59',
+                            color: '#3ec0b7',
                             cursor: 'pointer',
                           }}
                         >
