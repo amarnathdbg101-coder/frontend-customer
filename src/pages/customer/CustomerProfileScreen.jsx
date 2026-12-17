@@ -16,7 +16,7 @@ import {
   Heart,
   ShieldCheck,
 } from 'lucide-react';
-import { AppLayout } from '../../components/layout/AppLayout';
+import  AppLayout  from '../../components/layout/AppLayout';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSaved } from '../../context/SavedContext';
