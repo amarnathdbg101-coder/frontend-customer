@@ -396,7 +396,7 @@ export const DealsScreen = () => {
                               flexDirection: 'column',
                               alignItems: 'center',
                               gap: '4px',
-                              color: '#94a3b8',
+                              color: '#d7dbd9',
                             }}
                           >
                             <ImageIcon size={22} />
@@ -411,7 +411,7 @@ export const DealsScreen = () => {
                             left: '6px',
                             padding: '2px 7px',
                             borderRadius: '6px',
-                            background: '#d97706',
+                            background: '#327e62b1',
                             color: '#ffffff',
                             fontSize: '10px',
                             fontWeight: 800,
@@ -429,7 +429,7 @@ export const DealsScreen = () => {
                             display: 'block',
                             fontSize: '11px',
                             fontWeight: 700,
-                            color: '#d97706',
+                            color: '#144e1598',
                             textTransform: 'uppercase',
                             letterSpacing: '0.03em',
                           }}
@@ -440,7 +440,7 @@ export const DealsScreen = () => {
                           style={{
                             fontSize: '15px',
                             fontWeight: 800,
-                            color: '#2e4884',
+                            color: '#9398a1',
                             margin: '3px 0 4px',
                             lineHeight: 1.3,
                           }}
@@ -496,7 +496,7 @@ export const DealsScreen = () => {
                           alignItems: 'center',
                           gap: '5px',
                           fontSize: '11.5px',
-                          color: '#64748b',
+                          color: '#8e8090',
                         }}
                       >
                         <Clock size={13} />
