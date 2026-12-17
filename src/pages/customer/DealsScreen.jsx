@@ -301,7 +301,7 @@ export const DealsScreen = () => {
               <p
                 style={{
                   fontSize: '13px',
-                  color: '#64748b',
+                  color: '#c3c3c3',
                   margin: '0 auto 20px',
                   maxWidth: '300px',
                   lineHeight: 1.5,
