@@ -174,7 +174,7 @@ const handlePhotoChange = (e) => {
       height: '20px',
       borderRadius: '50%',
       background: '#ffffff',
-      color: '#402c8f',
+      color: '#211551',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
