@@ -515,7 +515,7 @@ export const DealsScreen = () => {
                             borderRadius: '8px',
                             background: copiedCode === deal.code ? '#dcfce7' : '#f0fdfa',
                             border: '1px dashed #115e59',
-                            color: copiedCode === deal.code ? '#2d4aab' : '#115e59',
+                            color: copiedCode === deal.code ? '#7cddae' : '#115e59',
                             fontSize: '12px',
                             fontWeight: 800,
                             cursor: 'pointer',
