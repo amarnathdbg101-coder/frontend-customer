@@ -132,7 +132,7 @@ export const DealsScreen = () => {
                 borderRadius: '12px',
                 border: '1px solid #e2e8f0',
                 fontSize: '13px',
-                color: '#0f172a',
+                color: '#b5bbcb',
                 boxSizing: 'border-box',
                 outline: 'none',
               }}
@@ -170,7 +170,7 @@ export const DealsScreen = () => {
                     cursor: 'pointer',
                     boxShadow: isActive
                       ? '0 2px 8px rgba(168, 187, 215, 0.75)'
-                      : '0 1px 2px rgba(0, 0, 0, 0.03)',
+                      : '0 1px 2px rgb(143, 81, 154)',
                     transition: 'all 0.15s ease',
                   }}
                 >
