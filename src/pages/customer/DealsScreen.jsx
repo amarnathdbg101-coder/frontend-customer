@@ -164,7 +164,7 @@ export const DealsScreen = () => {
                     borderRadius: '9999px',
                     border: isActive ? 'none' : '1px solid #e2e8f0',
                     background: isActive ? '#c156afc2' : '#ffffff',
-                    color: isActive ? '#ffffff' : '#7aa79a',
+                    color: isActive ? '#ffffff' : '#cfa7f4',
                     fontSize: '12.5px',
                     fontWeight: isActive ? 700 : 600,
                     cursor: 'pointer',
