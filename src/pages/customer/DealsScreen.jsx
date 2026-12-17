@@ -321,7 +321,7 @@ export const DealsScreen = () => {
                   gap: '6px',
                   padding: '10px 18px',
                   borderRadius: '12px',
-                  background: '#d9e1b1',
+                  background: '#21783bb2',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '13px',
