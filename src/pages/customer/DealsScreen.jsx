@@ -170,7 +170,7 @@ export const DealsScreen = () => {
                     cursor: 'pointer',
                     boxShadow: isActive
                       ? '0 2px 8px rgba(168, 187, 215, 0.75)'
-                      : '0 1px 2px rgb(143, 81, 154)',
+                      : '0 1px 2px rgb(0, 0, 0)',
                     transition: 'all 0.15s ease',
                   }}
                 >
