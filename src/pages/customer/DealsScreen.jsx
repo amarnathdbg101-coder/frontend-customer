@@ -203,8 +203,8 @@ export const DealsScreen = () => {
                   gap: '4px',
                   padding: '3px 9px',
                   borderRadius: '9999px',
-                  background: 'rgba(251, 191, 36, 0.22)',
-                  color: '#fde68a',
+                  background: 'rgba(69, 104, 179, 0.38)',
+                  color: '#70b1dc',
                   fontSize: '10px',
                   fontWeight: 800,
                   letterSpacing: '0.04em',
@@ -232,7 +232,7 @@ export const DealsScreen = () => {
                 width: '48px',
                 height: '48px',
                 borderRadius: '14px',
-                background: 'rgba(255, 255, 255, 0.14)',
+                background: 'rgba(255, 255, 255, 0.53)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -282,7 +282,7 @@ export const DealsScreen = () => {
                   margin: '0 auto 14px',
                 }}
               >
-                <Tag size={26} color="#115e59" />
+                <Tag size={26} color="#4d5fd3" />
               </div>
 
               <h3
