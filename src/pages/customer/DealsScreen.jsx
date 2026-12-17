@@ -183,7 +183,7 @@ export const DealsScreen = () => {
           {/* Featured Store Offers Banner */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #2a497a 0%, #0f766e 100%)',
+              background: 'linear-gradient(135deg, #57aab5 0%, #aed79995 100%)',
               borderRadius: '18px',
               padding: '16px 18px',
               marginBottom: '16px',
