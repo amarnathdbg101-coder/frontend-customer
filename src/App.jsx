@@ -48,7 +48,7 @@ const CustomerKhataScreen = lazy(() =>
   import('./pages/customer/CustomerKhataScreen').then((m) => ({ default: m.CustomerKhataScreen }))
 );
 const CustomerProfileScreen = lazy(() =>
-  import('./pages/customer/CustomerProfileScreen').then((m) => ({ default: m.CustomerProfileScreen }))
+  import('./pages/customer/CustomerProfileScreen')
 );
 const NotFoundScreen = lazy(() =>
   import('./pages/customer/NotFoundScreen').then((m) => ({ default: m.NotFoundScreen }))
