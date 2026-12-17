@@ -24,6 +24,21 @@ import { useSaved } from '../../context/SavedContext';
 export const ProfileScreen = () => {
   const navigate = useNavigate();
 
+const [profilePic, setProfilePic] = useState(
+  () => localStorage.getItem('user_profile_pic') || ''
+);
+
+const handlePhotoChange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onloadend = () => {
+    setProfilePic(reader.result);
+    localStorage.setItem('user_profile_pic', reader.result);
+  };
+  reader.readAsDataURL(file);
+};
+
   // Safe context destructuring (crash se bachne ke liye)
   const auth = useAuth?.() || {};
   const { user = null, logout } = auth;
@@ -124,22 +139,60 @@ export const ProfileScreen = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div
-              style={{
-                width: '58px',
-                height: '58px',
-                borderRadius: '50%',
-                background: 'rgba(255,255,255,0.2)',
-                border: '2px solid rgba(255,255,255,0.6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '20px',
-                fontWeight: '700',
-              }}
-            >
-              {initials || 'U'}
-            </div>
+            <label style={{ position: 'relative', cursor: 'pointer', flexShrink: 0 }}>
+  <div
+    style={{
+      width: '58px',
+      height: '58px',
+      borderRadius: '50%',
+      background: 'rgba(255,255,255,0.2)',
+      border: '2px solid rgba(255,255,255,0.6)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontSize: '20px',
+      fontWeight: '700',
+      overflow: 'hidden',
+    }}
+  >
+    {profilePic ? (
+      <img
+        src={profilePic}
+        alt="Profile"
+        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+      />
+    ) : (
+      initials || 'U'
+    )}
+  </div>
+  <span
+    style={{
+      position: 'absolute',
+      bottom: '-2px',
+      right: '-2px',
+      width: '20px',
+      height: '20px',
+      borderRadius: '50%',
+      background: '#ffffff',
+      color: '#2563eb',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontSize: '11px',
+      boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+    }}
+  >
+    📷
+  </span>
+  <input
+    type="file"
+    accept="image/*"
+    onChange={handlePhotoChange}
+    style={{ display: 'none' }}
+  />
+</label>
+
+            
             <div style={{ flex: 1, minWidth: 0 }}>
               <h2
                 style={{
