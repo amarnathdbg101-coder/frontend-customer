@@ -470,7 +470,7 @@ export const DealsScreen = () => {
                             padding: 0,
                             fontSize: '12px',
                             fontWeight: 700,
-                            color: '#3ec0b7',
+                            color: '#051615',
                             cursor: 'pointer',
                           }}
                         >
