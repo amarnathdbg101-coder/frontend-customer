@@ -130,7 +130,8 @@ const handlePhotoChange = (e) => {
         {/* Profile Header Card */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+             background: 'linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%)',
+
             borderRadius: '20px',
             padding: '20px',
             color: '#ffffff',
@@ -174,7 +175,7 @@ const handlePhotoChange = (e) => {
       height: '20px',
       borderRadius: '50%',
       background: '#ffffff',
-      color: '#211551',
+      color: '#372872',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
