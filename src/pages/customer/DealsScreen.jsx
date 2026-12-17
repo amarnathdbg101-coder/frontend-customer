@@ -94,10 +94,10 @@ export const DealsScreen = () => {
       <div
         style={{
           minHeight: 'calc(100dvh - 130px)',
-          background: '#f8fafc',
+          background: '#f0f7ff',
           padding: '14px 16px 92px',
           fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-          color: '#0f172a',
+          color: '#394c78',
         }}
       >
         <div style={{ maxWidth: '760px', margin: '0 auto' }}>
@@ -163,7 +163,7 @@ export const DealsScreen = () => {
                     padding: '7px 15px',
                     borderRadius: '9999px',
                     border: isActive ? 'none' : '1px solid #e2e8f0',
-                    background: isActive ? '#115e59' : '#ffffff',
+                    background: isActive ? '#266957' : '#ffffff',
                     color: isActive ? '#ffffff' : '#334155',
                     fontSize: '12.5px',
                     fontWeight: isActive ? 700 : 600,
@@ -183,7 +183,7 @@ export const DealsScreen = () => {
           {/* Featured Store Offers Banner */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #115e59 0%, #0f766e 100%)',
+              background: 'linear-gradient(135deg, #2a497a 0%, #0f766e 100%)',
               borderRadius: '18px',
               padding: '16px 18px',
               marginBottom: '16px',
@@ -321,7 +321,7 @@ export const DealsScreen = () => {
                   gap: '6px',
                   padding: '10px 18px',
                   borderRadius: '12px',
-                  background: '#115e59',
+                  background: '#436083',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '13px',
