@@ -97,7 +97,7 @@ export const DealsScreen = () => {
           background: '#f0f7ff',
           padding: '14px 16px 92px',
           fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-          color: '#394c78',
+          color: '#a5ce6fa1',
         }}
       >
         <div style={{ maxWidth: '760px', margin: '0 auto' }}>
@@ -163,13 +163,13 @@ export const DealsScreen = () => {
                     padding: '7px 15px',
                     borderRadius: '9999px',
                     border: isActive ? 'none' : '1px solid #e2e8f0',
-                    background: isActive ? '#266957' : '#ffffff',
+                    background: isActive ? '#c156afc2' : '#ffffff',
                     color: isActive ? '#ffffff' : '#334155',
                     fontSize: '12.5px',
                     fontWeight: isActive ? 700 : 600,
                     cursor: 'pointer',
                     boxShadow: isActive
-                      ? '0 2px 8px rgba(17, 94, 89, 0.22)'
+                      ? '0 2px 8px rgba(168, 187, 215, 0.75)'
                       : '0 1px 2px rgba(0, 0, 0, 0.03)',
                     transition: 'all 0.15s ease',
                   }}
