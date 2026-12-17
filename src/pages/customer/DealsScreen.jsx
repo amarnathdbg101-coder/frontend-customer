@@ -106,7 +106,7 @@ export const DealsScreen = () => {
             <Search
               size={15}
               style={{
-                color: '#7e9dc7',
+                color: '#d3d4d5',
                 position: 'absolute',
                 left: '14px',
                 top: '50%',
