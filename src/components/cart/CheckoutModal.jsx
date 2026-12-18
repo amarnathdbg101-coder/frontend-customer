@@ -9,6 +9,7 @@
  * - 10-second instant counter pickup instructions
  * - Complete i18n support (English & Formal Hindi)
  */
+import OwnerPaymentQR from '../common/OwnerPaymentQR';
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -417,7 +418,11 @@ export const CheckoutModal = () => {
                   <span>₹{finalTotal || subtotal}</span>
                 </div>
               </div>
-
+        <OwnerPaymentQR
+          amount={finalTotal || subtotal} 
+          upiId="owner@okaxis" 
+          shopName="ShopSilo Store" 
+        />
               {/* Customer Contact Information */}
               <div style={{ marginBottom: '16px' }}>
                 <div
