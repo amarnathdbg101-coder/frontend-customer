@@ -443,7 +443,7 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
   </div>
 )}
 
-        />
+        
               {/* Customer Contact Information */}
               <div style={{ marginBottom: '16px' }}>
                 <div
