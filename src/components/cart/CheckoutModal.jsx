@@ -9,6 +9,7 @@
  * - 10-second instant counter pickup instructions
  * - Complete i18n support (English & Formal Hindi)
  */
+import OwnerPaymentQR from '../common/OwnerPaymentQR';
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -51,6 +52,9 @@ export const CheckoutModal = () => {
     clearCart,
   } = useCart();
   const { t, isHindi } = useLanguage();
+  const activeShop = items?.[0]?.shop || items?.[0] || {};
+const shopUpiId = activeShop?.upiId || activeShop?.upi_id || activeShop?.shop_upi_id || '';
+const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.name || 'ShopSilo Store';
 
   const [step, setStep] = useState(1); // 1: Details & Review, 2: UPI QR & UTR, 3: Confirmation
   const [customerName, setCustomerName] = useState('');
@@ -465,7 +469,29 @@ export const CheckoutModal = () => {
                   <span>₹{finalTotal || subtotal}</span>
                 </div>
               </div>
+       {shopUpiId ? (
+  <OwnerPaymentQR
+    amount={finalTotal || subtotal}
+    upiId={shopUpiId}
+    shopName={shopName}
+  />
+) : (
+  <div style={{
+    marginTop: '14px',
+    marginBottom: '14px',
+    padding: '12px',
+    borderRadius: '10px',
+    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    border: '1px solid rgba(148, 163, 184, 0.3)',
+    fontSize: '0.8rem',
+    color: '#cbd5e1',
+    textAlign: 'center'
+  }}>
+    Is shop ne abhi online UPI scanner attach nahi kiya hai. Kripya counter par payment karein.
+  </div>
+)}
 
+        
               {/* Customer Contact Information */}
               <div style={{ marginBottom: '16px' }}>
                 <div

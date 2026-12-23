@@ -1,407 +1,538 @@
-import { localCache, CACHE_KEYS, DEFAULT_TTL } from '../../utils/localCache.js';
-import { cacheEvents, CACHE_EVENTS } from '../../utils/cacheEvents.js';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Tag, MapPin, Store, Navigation, CheckCircle, ShoppingBag, ArrowRight } from 'lucide-react';
-import { dealsApi } from '../../api/deals.api';
+import {
+  Tag,
+  Copy,
+  Check,
+  Sparkles,
+  Store,
+  Clock,
+  ArrowRight,
+  Percent,
+  Search,
+  Image as ImageIcon,
+} from 'lucide-react';
 import { AppLayout } from '../../components/layout/AppLayout';
-import { EmptyState, Card, Badge, Button, SkeletonList } from '../../components/ui';
 import { useLocation } from '../../context/LocationContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useCart } from '../../context/CartContext';
-import { sessionState } from '../../utils/sessionState.js';
-import { useScreenState } from '../../hooks/useScreenState.js';
-import { calculateDistanceKm, formatDistance, formatTravelTime, getDirectionsUrl } from '../../utils/distance';
 
-const CATEGORIES = ['All', 'Electronics', 'Kirana & Grocery', 'Pharmacy', 'Fashion', 'Home & Kitchen'];
+const DEAL_CATEGORIES = [
+  { id: 'all', label: 'All Deals', labelHi: 'सभी डील्स' },
+  { id: 'electronics', label: 'Electronics', labelHi: 'इलेक्ट्रॉनिक्स' },
+  { id: 'grocery', label: 'Kirana & Grocery', labelHi: 'किराना' },
+  { id: 'pharmacy', label: 'Pharmacy', labelHi: 'फार्मेसी' },
+  { id: 'fashion', label: 'Fashion', labelHi: 'फैशन' },
+  { id: 'home', label: 'Home & Kitchen', labelHi: 'होम एंड किचन' },
+];
 
 export const DealsScreen = () => {
   const navigate = useNavigate();
-  const { coords } = useLocation();
-  const { isHindi, t } = useLanguage();
-  const { appliedCoupon, applyCoupon, removeCoupon, openCart } = useCart();
+  const { locationName, radiusKm } = useLocation();
+  const { isHindi } = useLanguage();
 
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [deals, setDeals] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const savedDealsState = sessionState.getScreenState('deals', { selectedCategory: 'All' });
-  const [selectedCategory, setSelectedCategory] = useState(savedDealsState.selectedCategory || 'All');
+  const [loading, setLoading] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
 
-  useScreenState('deals', { restoreScroll: true, isDataReady: !loading });
-
+  // Connect your real deals API here
   useEffect(() => {
-    sessionState.saveScreenState('deals', { selectedCategory });
-  }, [selectedCategory]);
+    setLoading(false);
+    // Expected deal object structure from backend:
+    // setDeals([
+    //   {
+    //     id: 'd1',
+    //     shopId: 's1',
+    //     shopName: 'Gupta Kirana Store',
+    //     category: 'grocery',
+    //     title: 'Flat ₹100 Off on Monthly Ration',
+    //     subtitle: 'Valid on orders above ₹999 • 1.2 km away',
+    //     code: 'SILO100',
+    //     discountBadge: '₹100 OFF',
+    //     expiresIn: 'Ends in 2 days',
+    //     imageUrl: 'https://...', // Offer / Product image URL
+    //   },
+    // ]);
+  }, [radiusKm]);
 
-  const [claimedToast, setClaimedToast] = useState(null);
-
-  useEffect(() => {
-    loadDeals();
-
-    const unsubscribe = cacheEvents.on(CACHE_EVENTS.DEALS_MUTATED, () => {
-      loadDeals();
+  const filteredDeals = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return deals.filter((deal) => {
+      const matchCat = selectedCategory === 'all' || deal.category === selectedCategory;
+      const matchQuery =
+        !q ||
+        (deal.title || '').toLowerCase().includes(q) ||
+        (deal.shopName || deal.shop_name || '').toLowerCase().includes(q) ||
+        (deal.code || '').toLowerCase().includes(q);
+      return matchCat && matchQuery;
     });
+  }, [deals, selectedCategory, searchQuery]);
 
-    return () => unsubscribe();
-  }, [selectedCategory]);
-
-  const loadDeals = async () => {
-    const cacheKey = selectedCategory === 'All' ? CACHE_KEYS.DEALS : `${CACHE_KEYS.DEALS}_${selectedCategory}`;
-    const cached = localCache.get(cacheKey);
-    if (cached && Array.isArray(cached) && cached.length > 0) {
-      setDeals(cached);
-      setLoading(false);
-    } else {
-      setLoading(true);
-    }
-
-    try {
-      const params = {};
-      if (selectedCategory !== 'All') {
-        params.category = selectedCategory;
-      }
-      const data = await dealsApi.listDeals(params);
-      let list = [];
-      if (Array.isArray(data)) {
-        list = data;
-      } else if (Array.isArray(data?.data)) {
-        list = data.data;
-      } else if (Array.isArray(data?.offers)) {
-        list = data.offers;
-      }
-
-      setDeals(list);
-      if (list.length > 0) {
-        localCache.set(cacheKey, list, DEFAULT_TTL.DEALS);
-      } else {
-        localCache.remove(cacheKey);
-      }
-    } catch (err) {
-      console.warn('Deals API error:', err);
-      if (!cached || cached.length === 0) {
-        setDeals([]);
-      }
-    } finally {
-      setLoading(false);
-    }
+  const handleCopyCode = (code) => {
+    if (!code) return;
+    navigator.clipboard?.writeText(code);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  const handleClaimCoupon = (deal) => {
-    applyCoupon({
-      code: deal.code || deal.discount_text || 'PROMO',
-      title: isHindi && deal.titleHi ? deal.titleHi : deal.title,
-      discount_text: deal.discount_text,
-      shop_id: deal.shop_id,
-      shop_name: deal.shop_name,
-    });
-    setClaimedToast(deal.discount_text || deal.title);
-    setTimeout(() => setClaimedToast(null), 3500);
-  };
-
-  const getBadgeStyle = (text = '') => {
-    const lower = text.toLowerCase();
-    if (lower.includes('bogo') || lower.includes('buy 1 get 1') || lower.includes('buy x')) {
-      return { backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fca5a5' };
-    }
-    if (lower.includes('%') || lower.includes('flat') || lower.includes('off')) {
-      return { backgroundColor: '#dcfce7', color: '#15803d', border: '1px solid #86efac' };
-    }
-    return { backgroundColor: '#f8fafc', color: '#0f172a', border: '1px solid #e2e8f0' };
+  const handleImageError = (id) => {
+    setBrokenImages((prev) => ({ ...prev, [id]: true }));
   };
 
   return (
     <AppLayout
-      title={isHindi ? 'लाइव डील्स व कूपन्स' : 'Deals & Store Coupons'}
-      subtitle={isHindi ? 'अपने आस-पास की दुकानों के विशेष डिस्काउंट कूपन' : 'Exclusive discounts & coupons from nearby stores'}
-      onRefresh={loadDeals}
+      title={isHindi ? 'डील्स और स्टोर कूपन' : 'Deals & Store Coupons'}
+      subtitle={
+        isHindi
+          ? 'आस-पास की दुकानों से विशेष छूट और ऑफ़र'
+          : 'Exclusive discounts & coupons from nearby stores'
+      }
+      showBack={true}
     >
-      <title>{isHindi ? 'लाइव डील्स — शॉपसिलो' : 'Live Deals — ShopSilo'}</title>
-
-      {/* Claimed Toast Banner */}
-      {claimedToast && (
-        <div
-          style={{
-            position: 'sticky',
-            top: '70px',
-            zIndex: 40,
-            backgroundColor: '#0f172a',
-            color: '#ffffff',
-            padding: '12px 16px',
-            borderRadius: '12px',
-            marginBottom: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.2)',
-            animation: 'fadeIn 0.2s ease',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', fontWeight: 800 }}>
-            <CheckCircle size={18} color="#10b981" />
-            <span>
-              {isHindi
-                ? `कूपन "${claimedToast}" क्लेम हो गया! चेकआउट पर लागू होगा।`
-                : `Coupon "${claimedToast}" claimed! Applies at checkout.`}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={openCart}
-            style={{
-              backgroundColor: '#10b981',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '6px 12px',
-              fontSize: '0.78rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-            }}
-          >
-            <ShoppingBag size={14} />
-            <span>{isHindi ? 'कार्ट देखें' : 'View Cart'}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Category Pills */}
       <div
         style={{
-          display: 'flex',
-          gap: '8px',
-          overflowX: 'auto',
-          paddingBottom: '8px',
-          marginBottom: '16px',
-          scrollbarWidth: 'none',
+          minHeight: 'calc(100dvh - 130px)',
+          background: '#f0f7ff',
+          padding: '14px 16px 92px',
+          fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+          color: '#a5ce6fa1',
         }}
       >
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
+        <div style={{ maxWidth: '760px', margin: '0 auto' }}>
+          {/* Search Input */}
+          <div style={{ position: 'relative', marginBottom: '12px' }}>
+            <Search
+              size={15}
+              style={{
+                color: '#d3d4d5',
+                position: 'absolute',
+                left: '14px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                pointerEvents: 'none',
+              }}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                isHindi
+                  ? 'कूपन कोड या दुकान का नाम खोजें...'
+                  : 'Search coupons, offers, or store names...'
+              }
+              style={{
+                width: '100%',
+                height: '40px',
+                paddingLeft: '38px',
+                paddingRight: '14px',
+                background: '#ffffff',
+                borderRadius: '12px',
+                border: '1px solid #e2e8f0',
+                fontSize: '13px',
+                color: '#b5bbcb',
+                boxSizing: 'border-box',
+                outline: 'none',
+              }}
+            />
+          </div>
+
+          {/* Horizontal Category Filter Pills */}
+          <div
             style={{
-              padding: '6px 14px',
-              borderRadius: '20px',
-              border: selectedCategory === cat ? 'none' : '1px solid var(--border-subtle, #e2e8f0)',
-              fontSize: '0.8rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              backgroundColor: selectedCategory === cat ? '#0f172a' : 'var(--bg-surface, #ffffff)',
-              color: selectedCategory === cat ? '#ffffff' : 'var(--text-secondary, #475569)',
-              boxShadow: selectedCategory === cat ? '0 2px 6px rgba(15, 23, 42, 0.15)' : 'none',
-              transition: 'all 0.15s ease',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              overflowX: 'auto',
+              paddingBottom: '6px',
+              marginBottom: '14px',
+              scrollbarWidth: 'none',
             }}
           >
-            {cat === 'All' ? (isHindi ? 'सभी डील्स' : 'All Deals') : cat}
-          </button>
-        ))}
-      </div>
+            {DEAL_CATEGORIES.map((cat) => {
+              const isActive = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  style={{
+                    flexShrink: 0,
+                    padding: '7px 15px',
+                    borderRadius: '9999px',
+                    border: isActive ? 'none' : '1px solid #e2e8f0',
+                    background: isActive ? '#30252ec2' : '#ffffff',
+                    color: isActive ? '#ffffff' : '#cfa7f4',
+                    fontSize: '12.5px',
+                    fontWeight: isActive ? 700 : 600,
+                    cursor: 'pointer',
+                    boxShadow: isActive
+                      ? '0 2px 8px rgba(168, 187, 215, 0.75)'
+                      : '0 1px 2px rgb(0, 0, 0)',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {isHindi ? cat.labelHi : cat.label}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Deals Feed */}
-      {loading ? (
-        <SkeletonList count={4} />
-      ) : deals.length === 0 ? (
-        <EmptyState
-          icon={Tag}
-          title={isHindi ? 'अभी कोई सक्रिय ऑफर उपलब्ध नहीं है' : 'No Active Deals Nearby Right Now'}
-          description={isHindi
-            ? 'आस-पास की दुकानों के नए ऑफर्स यहाँ लाइव दिखेंगे। थोड़ी देर बाद पुनः देखें!'
-            : 'Special deals posted by neighborhood merchants will appear here live.'}
-        />
-      ) : (
-        <div className="deals-grid">
-          {deals.map((deal) => {
-            const distKm = calculateDistanceKm(
-              coords?.lat,
-              coords?.lng,
-              deal.shop_latitude,
-              deal.shop_longitude
-            );
-            const travel = formatTravelTime(distKm, isHindi);
-            const isClaimed = appliedCoupon && (
-              appliedCoupon.code === (deal.code || deal.discount_text) ||
-              appliedCoupon.title === deal.title ||
-              appliedCoupon.discount_text === deal.discount_text
-            );
-
-            return (
-              <div
-                key={deal.id}
-                className="card"
+          {/* Featured Store Offers Banner */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #57aab5 0%, #aed79995 100%)',
+              borderRadius: '18px',
+              padding: '16px 18px',
+              marginBottom: '16px',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              boxShadow: '0 6px 18px rgba(17, 94, 89, 0.18)',
+            }}
+          >
+            <div>
+              <span
                 style={{
-                  margin: 0,
-                  padding: '16px',
-                  borderRadius: '14px',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  border: isClaimed ? '2px solid #10b981' : '1px solid var(--border-subtle, #e2e8f0)',
-                  boxShadow: isClaimed ? '0 4px 16px rgba(16, 185, 129, 0.12)' : '0 2px 8px rgba(0,0,0,0.04)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  transition: 'all 0.15s ease',
-                  backgroundColor: 'var(--bg-surface, #ffffff)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '3px 9px',
+                  borderRadius: '9999px',
+                  background: 'rgb(231, 235, 242)',
+                  color: '#102c3e',
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  letterSpacing: '0.04em',
+                  marginBottom: '6px',
                 }}
               >
-                <div>
-                  {/* Offer Header */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                    <span
+                <Sparkles size={11} />
+                <span>{isHindi ? 'लोकल बचत' : 'LOCAL SAVINGS'}</span>
+              </span>
+              <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '0 0 4px' }}>
+                {isHindi
+                  ? 'सीधे दुकान से पिकअप पर अतिरिक्त छूट'
+                  : 'Extra Savings on Store Pickups'}
+              </h3>
+              <p style={{ fontSize: '12px', color: '#ccfbf1', margin: 0, lineHeight: 1.4 }}>
+                {locationName
+                  ? `${locationName} (${radiusKm === 0 ? 'All India' : `${radiusKm} km`})`
+                  : isHindi
+                  ? 'अपने क्षेत्र की दुकानों के कूपन अनलॉक करें'
+                  : 'Unlock live promo codes from verified neighborhood shops'}
+              </p>
+            </div>
+            <div
+              style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '14px',
+                background: 'rgba(255, 255, 255, 0.53)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Percent size={24} color="#fcd34d" />
+            </div>
+          </div>
+
+          {/* Deals List with Offer Photo OR Clean Empty State */}
+          {loading ? (
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: '18px',
+                border: '1px solid #e2e8f0',
+                padding: '44px 16px',
+                textAlign: 'center',
+                color: '#ffffff',
+                fontSize: '13.5px',
+              }}
+            >
+              {isHindi ? 'ऑफ़र लोड हो रहे हैं...' : 'Loading active deals...'}
+            </div>
+          ) : filteredDeals.length === 0 ? (
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: '20px',
+                border: '1px solid #e2e8f0',
+                padding: '40px 20px',
+                textAlign: 'center',
+                boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)',
+              }}
+            >
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '16px',
+                  background: '#f0fdfa',
+                  border: '1px solid #ccfbf1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 14px',
+                }}
+              >
+                <Tag size={26} color="#ffffff" />
+              </div>
+
+              <h3
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 800,
+                  color: '#0f172a',
+                  margin: '0 0 6px',
+                }}
+              >
+                {isHindi
+                  ? 'अभी आस-पास कोई सक्रिय डील नहीं है'
+                  : 'No Active Deals Nearby Right Now'}
+              </h3>
+
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: '#c3c3c3',
+                  margin: '0 auto 20px',
+                  maxWidth: '300px',
+                  lineHeight: 1.5,
+                }}
+              >
+                {isHindi
+                  ? 'आस-पास के दुकानदारों द्वारा पोस्ट किए गए विशेष ऑफ़र और कूपन यहाँ लाइव दिखाई देंगे।'
+                  : 'Special deals and promo codes posted by neighborhood merchants will appear here live.'}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '10px 18px',
+                  borderRadius: '12px',
+                  background: '#21783bb2',
+                  color: '#ffffff',
+                  border: 'none',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(17, 94, 89, 0.2)',
+                }}
+              >
+                <Store size={15} />
+                <span>{isHindi ? 'नज़दीकी दुकानें देखें' : 'Explore Nearby Shops'}</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {filteredDeals.map((deal) => {
+                const imgSrc = deal.imageUrl || deal.image_url || deal.banner_url;
+                const showPhoto = Boolean(imgSrc) && !brokenImages[deal.id];
+                const discountText = deal.discountBadge || deal.discount_badge || 'OFFER';
+
+                return (
+                  <div
+                    key={deal.id}
+                    style={{
+                      background: '#ffffff',
+                      borderRadius: '16px',
+                      border: '1px solid #e2e8f0',
+                      padding: '14px',
+                      boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+                    }}
+                  >
+                    {/* Top Section: Offer Image + Details */}
+                    <div
                       style={{
-                        ...getBadgeStyle(deal.discount_text),
-                        fontSize: '0.76rem',
-                        fontWeight: 800,
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '12px',
+                        marginBottom: '12px',
                       }}
                     >
-                      <Tag size={13} /> {deal.discount_text || (isHindi ? 'विशेष ऑफर' : 'Special Deal')}
-                    </span>
-
-                    {travel && (
-                      <span
+                      {/* Offer Image Thumbnail with Amber Discount Badge */}
+                      <div
                         style={{
-                          fontSize: '0.72rem',
-                          color: travel.mode === 'walk' ? '#15803d' : '#1d4ed8',
-                          backgroundColor: travel.mode === 'walk' ? '#dcfce7' : '#eff6ff',
-                          border: travel.mode === 'walk' ? '1px solid #86efac' : '1px solid #bfdbfe',
-                          padding: '3px 8px',
-                          borderRadius: '8px',
-                          display: 'inline-flex',
+                          position: 'relative',
+                          width: '92px',
+                          height: '92px',
+                          borderRadius: '12px',
+                          overflow: 'hidden',
+                          background: '#f1f5f9',
+                          border: '1px solid #e2e8f0',
+                          flexShrink: 0,
+                          display: 'flex',
                           alignItems: 'center',
-                          gap: '4px',
-                          fontWeight: 700,
+                          justifyContent: 'center',
                         }}
                       >
-                        <MapPin size={13} aria-hidden="true" />
-                        <span>{travel.timeStr}</span>
-                      </span>
-                    )}
-                  </div>
+                        {showPhoto ? (
+                          <img
+                            src={imgSrc}
+                            alt={deal.title}
+                            onError={() => handleImageError(deal.id)}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              gap: '4px',
+                              color: '#d7dbd9',
+                            }}
+                          >
+                            <ImageIcon size={22} />
+                            <span style={{ fontSize: '9px', fontWeight: 700 }}>OFFER</span>
+                          </div>
+                        )}
 
-                  {/* Offer Title & Description */}
-                  <div style={{ fontWeight: 800, fontSize: '1.02rem', color: 'var(--text-primary, #0f172a)', marginBottom: '6px', lineHeight: 1.3 }}>
-                    {isHindi && deal.titleHi ? deal.titleHi : deal.title}
-                  </div>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary, #475569)', marginBottom: '16px', lineHeight: 1.45 }}>
-                    {isHindi && deal.descriptionHi ? deal.descriptionHi : deal.description}
-                  </p>
-                </div>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: '6px',
+                            left: '6px',
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            background: '#327e62b1',
+                            color: '#ffffff',
+                            fontSize: '10px',
+                            fontWeight: 800,
+                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+                          }}
+                        >
+                          {discountText}
+                        </span>
+                      </div>
 
-                {/* 1-Tap Claim Coupon Button */}
-                <div style={{ marginBottom: '14px' }}>
-                  {isClaimed ? (
+                      {/* Right Deal Info */}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <span
+                          style={{
+                            display: 'block',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            color: '#144e1598',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.03em',
+                          }}
+                        >
+                          {deal.shopName || deal.shop_name}
+                        </span>
+                        <h4
+                          style={{
+                            fontSize: '15px',
+                            fontWeight: 800,
+                            color: '#9398a1',
+                            margin: '3px 0 4px',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {deal.title}
+                        </h4>
+                        <p
+                          style={{
+                            fontSize: '12px',
+                            color: '#5e4051',
+                            margin: '0 0 8px',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {deal.subtitle || deal.description}
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => navigate('/')}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            color: '#051615',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{isHindi ? 'ऑफ़र देखें' : 'View Offer'}</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Bottom Dashed Strip: Expiry + One-Tap Coupon Copy */}
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '8px 12px',
-                        borderRadius: '10px',
-                        backgroundColor: '#dcfce7',
-                        border: '1px solid #86efac',
-                        color: '#15803d',
+                        paddingTop: '10px',
+                        borderTop: '1px dashed #cbd5e1',
                       }}
                     >
-                      <span style={{ fontSize: '0.8rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <CheckCircle size={15} color="#16a34a" />
-                        {isHindi ? 'कूपन क्लेम हो गया!' : 'Coupon Claimed!'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={removeCoupon}
+                      <div
                         style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: '#dc2626',
-                          fontSize: '0.74rem',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          textDecoration: 'underline',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          fontSize: '11.5px',
+                          color: '#8e8090',
                         }}
                       >
-                        {isHindi ? 'हटाएं' : 'Remove'}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleClaimCoupon(deal)}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        borderRadius: '10px',
-                        backgroundColor: '#0f172a',
-                        color: '#ffffff',
-                        border: 'none',
-                        fontWeight: 800,
-                        fontSize: '0.84rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.15)',
-                        transition: 'background 0.15s ease',
-                      }}
-                    >
-                      <Tag size={15} />
-                      <span>{isHindi ? 'कूपन क्लेम करें' : 'Claim Coupon Code'}</span>
-                    </button>
-                  )}
-                </div>
+                        <Clock size={13} />
+                        <span>{deal.expiresIn || deal.expires_in || 'Limited time'}</span>
+                      </div>
 
-                {/* Shop Footer Line */}
-                {deal.shop_name && (
-                  <div
-                    style={{
-                      paddingTop: '10px',
-                      borderTop: '1px solid var(--border-subtle, #e2e8f0)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: '0.78rem',
-                      color: 'var(--text-secondary, #475569)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
-                      <Store size={14} color="#0f172a" />
-                      <span>{deal.shop_name}</span>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      {deal.shop_latitude && deal.shop_longitude && (
-                        <a
-                          href={getDirectionsUrl(deal.shop_latitude, deal.shop_longitude, deal.shop_name)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                      {deal.code && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(deal.code)}
                           style={{
-                            color: 'var(--color-primary, #2563eb)',
-                            fontWeight: 800,
-                            textDecoration: 'none',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '3px',
+                            gap: '6px',
+                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            background: copiedCode === deal.code ? '#dcfce7' : '#f0fdfa',
+                            border: '1px dashed #115e59',
+                            color: copiedCode === deal.code ? '#7cddae' : '#115e59',
+                            fontSize: '12px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
                           }}
                         >
-                          <Navigation size={12} />
-                          <span>{isHindi ? 'रास्ता देखें' : 'Map'}</span>
-                        </a>
+                          <span>{deal.code}</span>
+                          {copiedCode === deal.code ? <Check size={13} /> : <Copy size={13} />}
+                        </button>
                       )}
                     </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </AppLayout>
   );
 };
