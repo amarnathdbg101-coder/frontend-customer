@@ -1,6 +1,22 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Search, Store, Package, ChevronLeft, ChevronRight, RefreshCw, Compass, ChevronDown, Navigation, X } from 'lucide-react';
+import {
+  MapPin,
+  Search,
+  Store,
+  Package,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Compass,
+  ChevronDown,
+  Navigation,
+  X,
+  Zap,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { shopApi } from '../../api/shop.api';
 import { productApi } from '../../api/product.api';
 import { AppLayout } from '../../components/layout/AppLayout';
@@ -16,13 +32,79 @@ import { ShopCard } from '../../components/cards/ShopCard';
 import { ShopDetailModal } from '../../components/common/ShopDetailModal';
 import { ShopSiloLogo } from '../../components/common/ShopSiloLogo';
 import { calculateDistanceKm } from '../../utils/distance';
-import bagImg from '../../assets/bag.png';
-
-const SLIDES = [
-  { id: 1, bg: '#dfd9cc', isRealBag: true },
-  { id: 2, bg: '#cfe3d4', badge: 'Local & Fresh', title: 'Nearby Trusted Shops', subtitle: 'Browse real inventory from stores around you', isRealBag: false },
-  { id: 3, bg: '#d4e2f0', badge: 'Instant Pickup', title: 'Swift & Safe', subtitle: 'Reserve online & pick up without waiting', isRealBag: false },
+const HERO_SLIDES = [
+  {
+    id: 'swift',
+    badge: 'INSTANT PICKUP',
+    title: 'Swift & Safe',
+    subtitle: 'Reserve online & pick up without waiting',
+    cta: 'Explore Stores',
+    bg: 'linear-gradient(135deg, #fdf3e7 0%, #faebd7 100%)',
+    badgeBg: '#fde68a',
+    badgeColor: '#b45309',
+    illustration: 'dukan',
+  },
+  {
+    id: 'local',
+    badge: 'VERIFIED SHOPS',
+    title: 'Nearby Trusted Stores',
+    subtitle: 'Check real-time stock and prices around your area',
+    cta: 'Browse Products',
+    bg: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)',
+    badgeBg: '#a7f3d0',
+    badgeColor: '#065f46',
+    illustration: 'verified',
+  },
+  {
+    id: 'khata',
+    badge: 'DIGITAL KHATA',
+    title: 'Easy Store Credit',
+    subtitle: 'Track your neighborhood store ledger transparently',
+    cta: 'Explore Stores',
+    bg: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
+    badgeBg: '#bfdbfe',
+    badgeColor: '#1e40af',
+    illustration: 'deals',
+  },
+  {
+    id: 'eco',
+    badge: 'ZERO WAITING',
+    title: 'Direct Local Pickup',
+    subtitle: 'Support local shopkeepers with zero delivery fees',
+    cta: 'Browse Products',
+    bg: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
+    badgeBg: '#ddd6fe',
+    badgeColor: '#5b21b6',
+    illustration: 'pickup',
+  },
 ];
+
+const DukanVectorArt = () => (
+  <svg width="132" height="104" viewBox="0 0 160 125" fill="none" aria-hidden="true">
+    <ellipse cx="82" cy="114" rx="68" ry="6" fill="#e7d5be" />
+    <rect x="26" y="42" width="76" height="68" rx="4" fill="#fff7ed" stroke="#9a3412" strokeWidth="2.2" />
+    <rect x="40" y="14" width="48" height="18" rx="4" fill="#fef3c7" stroke="#9a3412" strokeWidth="2.2" />
+    <text x="64" y="26" textAnchor="middle" fill="#9a3412" fontSize="9.5" fontWeight="800" fontFamily="sans-serif">
+      DUKAN
+    </text>
+    <path d="M20 42 L28 32 H100 L108 42 Z" fill="#ea580c" stroke="#9a3412" strokeWidth="2" />
+    <path d="M36 32 L32 42 H46 L48 32 Z" fill="#fff7ed" />
+    <path d="M60 32 L58 42 H72 L70 32 Z" fill="#fff7ed" />
+    <path d="M84 32 L84 42 H98 L92 32 Z" fill="#fff7ed" />
+    <rect x="34" y="72" width="52" height="38" fill="#fed7aa" stroke="#9a3412" strokeWidth="2" />
+    <circle cx="52" cy="57" r="6.5" fill="#fdba74" stroke="#9a3412" strokeWidth="1.8" />
+    <path d="M42 72 C42 65 62 65 62 72" fill="#115e59" stroke="#9a3412" strokeWidth="1.8" />
+    <circle cx="88" cy="54" r="6.5" fill="#fdba74" stroke="#9a3412" strokeWidth="1.8" />
+    <path d="M78 75 C78 65 98 65 98 75 V110 H78 Z" fill="#ea580c" stroke="#9a3412" strokeWidth="1.8" />
+    <rect x="65" y="68" width="12" height="14" rx="2" fill="#fbbf24" stroke="#9a3412" strokeWidth="1.8" />
+    <circle cx="114" cy="103" r="8" fill="#334155" stroke="#9a3412" strokeWidth="2" />
+    <circle cx="114" cy="103" r="3" fill="#cbd5e1" />
+    <circle cx="142" cy="103" r="8" fill="#334155" stroke="#9a3412" strokeWidth="2" />
+    <circle cx="142" cy="103" r="3" fill="#cbd5e1" />
+    <path d="M108 98 H134 L138 78 H128 L124 90 H110 Z" fill="#f97316" stroke="#9a3412" strokeWidth="2" strokeLinejoin="round" />
+    <rect x="131" y="70" width="10" height="5" rx="2" fill="#fef3c7" stroke="#9a3412" strokeWidth="1.8" />
+  </svg>
+);
 
 function extractArray(response, fieldName) {
   if (!response) return [];
@@ -351,13 +433,13 @@ export const ExploreShopsScreen = () => {
     });
   }, [shops, searchQuery, radiusKm, lat, lng]);
 
-  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
+  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
 
   // Auto-advance hero carousel every 3 seconds in a continuous loop
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
+      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 3000);
     return () => clearInterval(timer);
   }, []);
@@ -553,58 +635,113 @@ export const ExploreShopsScreen = () => {
 
       <div style={{ width: '100%', overflowX: 'hidden', background: '#fafaf9', paddingBottom: '24px', fontFamily: "'Inter', system-ui, sans-serif", boxSizing: 'border-box' }}>
         <main style={{ maxWidth: '1200px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
-          {/* Hero Bag Carousel (rounded card, contained 100% width, clean controls) */}
+          {/* Hero Carousel (merged team HERO_SLIDES + DukanVectorArt with ShopSilo responsive layout) */}
           <div style={{ padding: '12px 16px 0', boxSizing: 'border-box' }}>
-          <div style={{ position: 'relative', height: '175px', background: '#dfd9cc', overflow: 'hidden', userSelect: 'none', width: '100%', borderRadius: '18px', border: '1px solid rgba(0,0,0,0.06)' }}>
+          <div style={{ position: 'relative', overflow: 'hidden', userSelect: 'none', width: '100%', borderRadius: '20px', border: '1px solid rgba(217, 119, 6, 0.16)', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)' }}>
             <button
               type="button"
               onClick={prevSlide}
               aria-label="Slide previous"
-              style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', width: '32px', height: '32px', borderRadius: '9999px', background: 'rgba(255,255,255,0.85)', border: '1px solid rgba(0,0,0,0.08)', cursor: 'pointer', zIndex: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1c1917' }}
+              style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', width: '30px', height: '30px', borderRadius: '9999px', background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(0,0,0,0.08)', cursor: 'pointer', zIndex: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#334155' }}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={16} />
             </button>
 
             <button
               type="button"
               onClick={nextSlide}
               aria-label="Slide next"
-              style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', width: '32px', height: '32px', borderRadius: '9999px', background: 'rgba(255,255,255,0.85)', border: '1px solid rgba(0,0,0,0.08)', cursor: 'pointer', zIndex: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1c1917' }}
+              style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', width: '30px', height: '30px', borderRadius: '9999px', background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(0,0,0,0.08)', cursor: 'pointer', zIndex: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#334155' }}
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={16} />
             </button>
 
-            <div style={{ display: 'flex', height: '100%', transition: 'transform 0.45s ease-out', transform: `translateX(-${currentSlide * 100}%)` }}>
-              {SLIDES.map((slide, idx) => (
+            <div style={{ display: 'flex', transition: 'transform 0.45s ease-out', transform: `translateX(-${currentSlide * 100}%)` }}>
+              {HERO_SLIDES.map((slide) => (
                 <div
                   key={slide.id}
-                  onClick={() => setCurrentSlide(idx)}
-                  style={{ width: '100%', flexShrink: 0, height: '100%', background: slide.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', cursor: 'pointer', overflow: 'hidden', padding: '0 44px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', flexShrink: 0, background: slide.bg, padding: '20px 46px 26px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}
                 >
-                  {slide.isRealBag ? (
-                    <img src={bagImg} alt="ShopSilo Bag" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                  ) : (
-                    <div>
-                      <span style={{ padding: '2px 10px', borderRadius: '9999px', background: 'rgba(0,0,0,0.08)', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#292524' }}>
-                        {slide.badge}
-                      </span>
-                      <h2 style={{ fontSize: '19px', fontWeight: 800, color: '#1c1917', margin: '8px 0 4px' }}>{slide.title}</h2>
-                      <p style={{ fontSize: '12px', color: '#44403c', margin: 0 }}>{slide.subtitle}</p>
-                    </div>
-                  )}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 10px',
+                        borderRadius: '9999px',
+                        background: slide.badgeBg,
+                        color: slide.badgeColor,
+                        fontSize: '10px',
+                        fontWeight: 800,
+                        letterSpacing: '0.04em',
+                        marginBottom: '8px',
+                      }}
+                    >
+                      <Zap size={11} />
+                      <span>{slide.badge}</span>
+                    </span>
+                    <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
+                      {slide.title}
+                    </h2>
+                    <p style={{ fontSize: '12.5px', color: '#475569', margin: '0 0 12px', lineHeight: 1.4 }}>
+                      {slide.subtitle}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveFeedTab(slide.cta === 'Explore Stores' ? 'shops' : 'products')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        color: '#0f172a',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>{slide.cta}</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+
+                  <div style={{ flexShrink: 0 }}>
+                    {slide.illustration === 'dukan' ? (
+                      <DukanVectorArt />
+                    ) : (
+                      <div
+                        style={{
+                          width: '100px',
+                          height: '90px',
+                          borderRadius: '16px',
+                          background: 'rgba(255,255,255,0.75)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {slide.illustration === 'verified' && <ShieldCheck size={42} color="#059669" />}
+                        {slide.illustration === 'deals' && <Sparkles size={42} color="#2563eb" />}
+                        {slide.illustration === 'pickup' && <Store size={42} color="#7c3aed" />}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
 
             {/* Slide Indicator Dots */}
-            <div style={{ position: 'absolute', bottom: '8px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '6px', zIndex: 20 }}>
-              {SLIDES.map((s, idx) => (
+            <div style={{ position: 'absolute', bottom: '10px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '6px', zIndex: 20 }}>
+              {HERO_SLIDES.map((s, idx) => (
                 <button
                   key={s.id}
                   type="button"
                   aria-label={`Slide ${idx + 1}`}
                   onClick={() => setCurrentSlide(idx)}
-                  style={{ width: currentSlide === idx ? '16px' : '6px', height: '6px', borderRadius: '9999px', border: 'none', padding: 0, cursor: 'pointer', background: currentSlide === idx ? '#115e59' : 'rgba(0,0,0,0.22)', transition: 'width 0.2s ease' }}
+                  style={{ width: currentSlide === idx ? '18px' : '6px', height: '6px', borderRadius: '9999px', border: 'none', padding: 0, cursor: 'pointer', background: currentSlide === idx ? '#1e293b' : 'rgba(30,41,59,0.25)', transition: 'width 0.2s ease' }}
                 />
               ))}
             </div>
