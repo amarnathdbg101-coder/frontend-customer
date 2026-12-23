@@ -5,16 +5,11 @@ import {
   Clock,
   Store,
   QrCode,
-  MapPin,
-  Phone,
-  MessageCircle,
   Share2,
   Copy,
   Check,
-  CheckCircle2,
   Navigation,
   AlertTriangle,
-  ArrowRight,
   Package,
 } from 'lucide-react';
 import { reservationApi } from '../../api/reservation.api';
@@ -24,7 +19,7 @@ import { useSWR } from '../../hooks/useSWR.js';
 import { useRealtimeCustomer } from '../../hooks/useRealtimeCustomer.js';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { RealQRCode } from '../../components/common/RealQRCode';
-import { localCache, CACHE_KEYS, DEFAULT_TTL } from '../../utils/localCache.js';
+import { CACHE_KEYS, DEFAULT_TTL } from '../../utils/localCache.js';
 import { cacheEvents, CACHE_EVENTS } from '../../utils/cacheEvents.js';
 import { getDirectionsUrl } from '../../utils/distance.js';
 import { getImageUrl } from '../../utils/imageUrl.js';
@@ -187,6 +182,11 @@ export const ReservationsScreen = () => {
 
   const [activeStatusTab, setActiveStatusTab] = useState('all');
   const [inspectToken, setInspectToken] = useState(null);
+  const [upiPayOrder, setUpiPayOrder] = useState(null);
+  const [upiRefInput, setUpiRefInput] = useState('');
+  const [upiNoteInput, setUpiNoteInput] = useState('');
+  const [upiLoading, setUpiLoading] = useState(false);
+  const [upiError, setUpiError] = useState('');
   const [copiedId, setCopiedId] = useState(null);
   const [now, setNow] = useState(Date.now());
   const [liveAlert, setLiveAlert] = useState(null);
@@ -210,8 +210,19 @@ export const ReservationsScreen = () => {
     onReservationUpdate: (payload) => {
       revalidate?.(true);
       const status = payload?.status?.toLowerCase() || '';
+      const payStatus = payload?.payment_status?.toUpperCase() || '';
       const prodName = payload?.product_name || payload?.product?.name || (isHindi ? 'आपका ऑर्डर' : 'Your item');
-      if (status === 'ready') {
+      if (payStatus === 'VERIFIED') {
+        setLiveAlert({
+          type: 'success',
+          message: isHindi ? `✅ दुकानदार ने आपका UPI भुगतान सत्यापित कर दिया है!` : `✅ Store confirmed your UPI payment! Order ready for pickup.`,
+        });
+      } else if (payStatus === 'REJECTED') {
+        setLiveAlert({
+          type: 'warning',
+          message: isHindi ? `⚠️ दुकानदार ने UPI भुगतान अस्वीकार किया। कृपया सही UTR दोबारा भेजें।` : `⚠️ Store could not verify your UPI payment. Please check UTR and retry.`,
+        });
+      } else if (status === 'ready') {
         setLiveAlert({
           type: 'success',
           message: isHindi ? `🎉 ${prodName} काउंटर पर पिकअप के लिए तैयार है!` : `🎉 ${prodName} is READY for pickup at the counter!`,
@@ -247,6 +258,38 @@ export const ReservationsScreen = () => {
   });
 
   const reservations = rawReservations || [];
+
+  const handleOpenUPIModal = (reservation) => {
+    setUpiPayOrder(reservation);
+    setUpiRefInput(reservation.upi_ref_no || '');
+    setUpiNoteInput('');
+    setUpiError('');
+  };
+
+  const handleSubmitOrderUPI = async (e) => {
+    e.preventDefault();
+    if (!upiPayOrder) return;
+    const cleanRef = upiRefInput.replace(/\s+/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{8,35}$/.test(cleanRef)) {
+      setUpiError(isHindi ? '8-35 अक्षरों/अंकों का सही UTR नंबर दर्ज करें।' : 'Enter a valid UTR / UPI reference number (8-35 letters/digits).');
+      return;
+    }
+    setUpiLoading(true);
+    setUpiError('');
+    try {
+      const updated = await reservationApi.submitUPIPayment(upiPayOrder.id, {
+        upi_ref_no: cleanRef,
+        notes: upiNoteInput.trim(),
+      });
+      cacheEvents.emit(CACHE_EVENTS.RESERVATIONS_MUTATED, updated);
+      revalidate?.(true);
+      setUpiPayOrder(null);
+    } catch (err) {
+      setUpiError(err?.response?.data?.message || err?.message || (isHindi ? 'UTR सबमिट नहीं हो सका।' : 'Failed to submit UTR.'));
+    } finally {
+      setUpiLoading(false);
+    }
+  };
 
   const handleCancel = async (id) => {
     if (!window.confirm(isHindi ? 'क्या आप इस रिजर्वेशन को रद्द करना चाहते हैं?' : 'Are you sure you want to cancel this reservation?')) {
@@ -525,6 +568,62 @@ export const ReservationsScreen = () => {
                   {/* Visual Status Stepper */}
                   <PickupStepper status={r.status} isHindi={isHindi} />
 
+                  {/* UPI Payment Status Strip */}
+                  {r.payment_method === 'UPI_QR' && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                        padding: '8px 12px',
+                        borderRadius: '10px',
+                        marginBottom: '8px',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        backgroundColor:
+                          r.payment_status === 'VERIFIED'
+                            ? '#ecfdf5'
+                            : r.payment_status === 'PENDING_VERIFICATION'
+                              ? '#fffbeb'
+                              : r.payment_status === 'REJECTED'
+                                ? '#fef2f2'
+                                : '#eef2ff',
+                        color:
+                          r.payment_status === 'VERIFIED'
+                            ? '#065f46'
+                            : r.payment_status === 'PENDING_VERIFICATION'
+                              ? '#92400e'
+                              : r.payment_status === 'REJECTED'
+                                ? '#b91c1c'
+                                : '#3730a3',
+                        border: '1px solid currentColor',
+                      }}
+                    >
+                      <span>
+                        {r.payment_status === 'VERIFIED'
+                          ? (isHindi ? `UPI भुगतान सत्यापित ✓ (UTR: ${r.upi_ref_no || '-'})` : `UPI Paid & Verified ✓ (UTR: ${r.upi_ref_no || '-'})`)
+                          : r.payment_status === 'PENDING_VERIFICATION'
+                            ? (isHindi ? `UTR (${r.upi_ref_no}) — दुकानदार की पुष्टि की प्रतीक्षा है` : `UTR (${r.upi_ref_no}) — Waiting for store confirmation`)
+                            : r.payment_status === 'REJECTED'
+                              ? (isHindi ? `भुगतान अस्वीकृत: ${r.payment_notes || 'कृपया सही UTR दोबारा भेजें'}` : `Payment rejected: ${r.payment_notes || 'Please verify UTR and retry'}`)
+                              : (isHindi ? 'UPI QR भुगतान बाकी है' : 'UPI QR Payment Pending')}
+                      </span>
+                      {isActive && (r.payment_status === 'PAYMENT_PENDING' || r.payment_status === 'REJECTED') && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => handleOpenUPIModal(r)}
+                        >
+                          {r.payment_status === 'REJECTED'
+                            ? (isHindi ? 'दोबारा UTR भेजें' : 'Retry UTR')
+                            : (isHindi ? 'QR पे / UTR दें' : 'Pay / Submit UTR')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
                   {/* Quantity, Time & Live Countdown */}
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary, #475569)', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -709,6 +808,83 @@ export const ReservationsScreen = () => {
             <Button variant="primary" fullWidth onClick={() => setInspectToken(null)}>
               {t('common.close')}
             </Button>
+          </ModalBody>
+        </BaseModal>
+      )}
+
+      {/* Shop UPI QR & UTR Submission Modal */}
+      {upiPayOrder && (
+        <BaseModal isOpen={Boolean(upiPayOrder)} onClose={() => setUpiPayOrder(null)} maxWidth="420px">
+          <ModalHeader
+            title={isHindi ? 'Shop UPI QR भुगतान & UTR' : 'Pay via Shop UPI QR'}
+            subtitle={upiPayOrder.shop?.name || (isHindi ? 'दुकानदार के UPI पर भुगतान करें' : 'Scan & submit UTR')}
+            icon={QrCode}
+            onClose={() => setUpiPayOrder(null)}
+          />
+          <ModalBody padding="20px">
+            <form onSubmit={handleSubmitOrderUPI} style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#059669', marginBottom: '10px' }}>
+                ₹{Number(upiPayOrder.total_amount || (upiPayOrder.product?.price || 0) * (upiPayOrder.quantity || 1)).toFixed(2)}
+              </div>
+              {upiPayOrder.upi_payment_url && (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                  <RealQRCode value={upiPayOrder.upi_payment_url} size={170} logoText="UPI" />
+                  <a
+                    href={upiPayOrder.upi_payment_url}
+                    style={{
+                      display: 'inline-flex',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      backgroundColor: '#4f46e5',
+                      color: '#fff',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    {isHindi ? 'UPI ऐप में खोलें' : 'Open UPI App'}
+                  </a>
+                </div>
+              )}
+              {upiPayOrder.shop_upi_id && (
+                <div style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 700, marginBottom: '12px' }}>
+                  UPI ID: <span style={{ fontFamily: 'monospace', color: '#0f172a' }}>{upiPayOrder.shop_upi_id}</span>
+                </div>
+              )}
+              <div style={{ textAlign: 'left', marginBottom: '10px' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, marginBottom: '4px' }}>
+                  {isHindi ? 'UTR / UPI रेफरेंस नंबर *' : 'UTR / UPI Reference Number *'}
+                </label>
+                <input
+                  type="text"
+                  value={upiRefInput}
+                  onChange={(e) => setUpiRefInput(e.target.value)}
+                  placeholder="e.g. 412345678901"
+                  required
+                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontWeight: 700 }}
+                />
+              </div>
+              <div style={{ textAlign: 'left', marginBottom: '12px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '4px' }}>
+                  {isHindi ? 'नोट (वैकल्पिक)' : 'Note (Optional)'}
+                </label>
+                <input
+                  type="text"
+                  value={upiNoteInput}
+                  onChange={(e) => setUpiNoteInput(e.target.value)}
+                  placeholder={isHindi ? 'जैसे: PhonePe से भुगतान' : 'e.g. Paid via PhonePe'}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+              </div>
+              {upiError && (
+                <div style={{ backgroundColor: '#fee2e2', color: '#b91c1c', padding: '8px 10px', borderRadius: '8px', fontSize: '0.76rem', fontWeight: 700, marginBottom: '10px' }}>
+                  {upiError}
+                </div>
+              )}
+              <Button type="submit" variant="primary" fullWidth disabled={upiLoading}>
+                {upiLoading ? t('common.processing') : (isHindi ? 'UTR सबमिट करें' : 'Submit UTR')}
+              </Button>
+            </form>
           </ModalBody>
         </BaseModal>
       )}

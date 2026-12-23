@@ -1,16 +1,6 @@
-/**
- * Customer Side Navigation Drawer (Menu Bar)
- * Complete, modern, responsive navigation drawer with:
- * - User Profile / Guest Card
- * - Full Navigation Suite: Home, Cart (with live badge), Deals, Reservations, Saved Items, Khata, Profile
- * - Language Selector (हिंदी / English)
- * - Appearance Selector (Light, Dark, System)
- * - Merchant OS Portal Link
- * - Sign Out / Sign In Action
- */
-
-import React, { useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   ShoppingBag,
@@ -21,12 +11,10 @@ import {
   User,
   Store,
   LogOut,
-  X,
   ChevronRight,
   Sun,
   Moon,
   Monitor,
-  Languages,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -34,20 +22,59 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
 import { SavedContext } from '../../context/SavedContext';
 import { getImageUrl } from '../../utils/imageUrl';
-import { Badge } from '../ui';
-import { ShopSiloLogo } from '../common/ShopSiloLogo';
 
+/**
+ * Clean, minimal Customer Navigation Drawer.
+ * Follows industry-standard monochrome iconography, concise labels,
+ * grouped sections (Browse / Account), and compact Preferences.
+ */
 export const SideDrawer = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
   const { theme, toggleTheme, setThemeMode } = useTheme();
-  const { isHindi, setLanguage, t } = useLanguage();
+  const { isHindi, setLanguage } = useLanguage();
   const { cartCount, openCart } = useCart();
 
   const saved = useContext(SavedContext);
   const savedCount = saved
     ? (saved.savedProducts?.length || 0) + (saved.savedShops?.length || 0)
     : 0;
+
+  // Bulletproof mobile + desktop background scroll lock while drawer is open
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined' || typeof window === 'undefined') return undefined;
+    const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    const { body, documentElement } = document;
+    const prev = {
+      bodyOverflow: body.style.overflow,
+      htmlOverflow: documentElement.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+    };
+
+    documentElement.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+
+    return () => {
+      documentElement.style.overflow = prev.htmlOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      body.style.position = prev.position;
+      body.style.top = prev.top;
+      body.style.left = prev.left;
+      body.style.right = prev.right;
+      body.style.width = prev.width;
+      window.scrollTo(0, scrollY);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -68,7 +95,6 @@ export const SideDrawer = ({ isOpen, onClose }) => {
   };
 
   const currentThemeMode = theme || 'system';
-
   const handleThemeChange = (mode) => {
     if (setThemeMode) {
       setThemeMode(mode);
@@ -77,168 +103,228 @@ export const SideDrawer = ({ isOpen, onClose }) => {
     }
   };
 
-  const navItems = [
+  const browseItems = [
     {
-      label: isHindi ? 'दुकानें खोजें (होम)' : 'Storefront Home',
+      label: isHindi ? 'एक्सप्लोर' : 'Explore',
+      path: '/',
       onClick: () => handleNavigate('/'),
       icon: Home,
-      color: '#4f46e5',
-      bg: '#eef2ff',
     },
     {
-      label: isHindi ? 'मेरी शॉपिंग कार्ट' : 'My Shopping Cart',
-      onClick: handleOpenCart,
-      icon: ShoppingCart,
-      color: '#2563eb',
-      bg: '#eff6ff',
-      badge: cartCount > 0 ? (cartCount > 9 ? '9+' : cartCount) : null,
-      badgeColor: '#ef4444',
-    },
-    {
-      label: isHindi ? 'ऑफ़र्स और डिस्काउंट' : 'Deals & Discounts',
+      label: isHindi ? 'डील्स' : 'Deals',
+      path: '/deals',
       onClick: () => handleNavigate('/deals'),
       icon: Tag,
-      color: '#f59e0b',
-      bg: '#fef3c7',
     },
     {
-      label: isHindi ? 'मेरी काउंटर बुकिंग्स' : 'My Counter Reservations',
-      onClick: () => handleNavigate('/reservations'),
-      icon: ShoppingBag,
-      color: '#059669',
-      bg: '#ecfdf5',
-    },
-    {
-      label: isHindi ? 'पसंदीदा दुकानें एवं वस्तुएं' : 'Saved Items & Shops',
-      onClick: () => handleNavigate('/saved'),
-      icon: Heart,
-      color: '#ec4899',
-      bg: '#fdf2f8',
-      badge: savedCount > 0 ? savedCount : null,
-      badgeColor: '#ec4899',
-    },
-    {
-      label: isHindi ? 'मेरा डिजिटल खाता (पासबुक)' : 'My Khata Ledger',
-      onClick: () => handleNavigate('/khata'),
-      icon: BookOpen,
-      color: '#dc2626',
-      bg: '#fef2f2',
-    },
-    {
-      label: isHindi ? 'मेरी प्रोफ़ाइल एवं सेटिंग्स' : 'My Profile & Settings',
-      onClick: () => handleNavigate('/profile'),
-      icon: User,
-      color: '#6366f1',
-      bg: '#eef2ff',
+      label: isHindi ? 'कार्ट' : 'Cart',
+      path: null,
+      onClick: handleOpenCart,
+      icon: ShoppingCart,
+      badge: cartCount > 0 ? (cartCount > 9 ? '9+' : String(cartCount)) : null,
     },
   ];
 
-  return (
+  const accountItems = [
+    {
+      label: isHindi ? 'पिकअप' : 'Pickups',
+      path: '/reservations',
+      onClick: () => handleNavigate('/reservations'),
+      icon: ShoppingBag,
+    },
+    {
+      label: isHindi ? 'सेव्ड' : 'Saved',
+      path: '/saved',
+      onClick: () => handleNavigate('/saved'),
+      icon: Heart,
+      badge: savedCount > 0 ? String(savedCount) : null,
+    },
+    {
+      label: isHindi ? 'खाता' : 'Khata',
+      path: '/khata',
+      onClick: () => handleNavigate('/khata'),
+      icon: BookOpen,
+    },
+    {
+      label: isHindi ? 'प्रोफ़ाइल' : 'Profile',
+      path: '/profile',
+      onClick: () => handleNavigate('/profile'),
+      icon: User,
+    },
+  ];
+
+  const renderSection = (title, items) => (
+    <div style={{ marginBottom: '14px' }}>
+      <div
+        style={{
+          fontSize: '0.68rem',
+          fontWeight: 700,
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          color: 'var(--text-muted, #94a3b8)',
+          padding: '0 10px 6px',
+        }}
+      >
+        {title}
+      </div>
+      {items.map((item) => {
+        const IconComp = item.icon;
+        const isActive = item.path
+          ? item.path === '/'
+            ? location.pathname === '/' || location.pathname === '/explore'
+            : location.pathname.startsWith(item.path)
+          : false;
+
+        return (
+          <button
+            key={item.label}
+            type="button"
+            onClick={item.onClick}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '9px 10px',
+              borderRadius: '10px',
+              border: 'none',
+              cursor: 'pointer',
+              backgroundColor: isActive
+                ? 'var(--bg-surface-subtle, #f1f5f9)'
+                : 'transparent',
+              color: isActive
+                ? 'var(--text-primary, #0f172a)'
+                : 'var(--text-secondary, #475569)',
+              textAlign: 'left',
+              transition: 'background-color 0.15s ease',
+              marginBottom: '2px',
+            }}
+          >
+            <IconComp
+              size={18}
+              strokeWidth={isActive ? 2.2 : 1.8}
+              style={{
+                flexShrink: 0,
+                color: isActive
+                  ? 'var(--color-primary, #4f46e5)'
+                  : 'var(--text-secondary, #64748b)',
+              }}
+            />
+            <span
+              style={{
+                flex: 1,
+                fontSize: '0.86rem',
+                fontWeight: isActive ? 700 : 500,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {item.label}
+            </span>
+            {item.badge && (
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  padding: '2px 7px',
+                  borderRadius: '9999px',
+                  backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--border-subtle, #e2e8f0)',
+                  color: 'var(--text-primary, #0f172a)',
+                }}
+              >
+                {item.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const drawerMarkup = (
     <>
-      {/* Dark Backdrop Overlay */}
+      {/* Backdrop (blocks all background touch/wheel scroll) */}
       <div
         style={{
           position: 'fixed',
           inset: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.65)',
-          backdropFilter: 'blur(5px)',
-          WebkitBackdropFilter: 'blur(5px)',
-          zIndex: 9998,
-          transition: 'opacity 0.2s ease',
+          width: '100vw',
+          height: '100dvh',
+          backgroundColor: 'rgba(15, 23, 42, 0.72)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
+          touchAction: 'none',
+          overscrollBehavior: 'none',
+          zIndex: 99998,
         }}
+        onTouchMove={(e) => e.preventDefault()}
+        onWheel={(e) => e.preventDefault()}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Slide-out Menu Drawer */}
+      {/* Minimal Slide-out Drawer */}
       <aside
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
           bottom: 0,
-          width: '84vw',
-          maxWidth: '350px',
+          height: '100dvh',
+          width: '82vw',
+          maxWidth: '304px',
           backgroundColor: 'var(--bg-surface, #ffffff)',
-          zIndex: 9999,
+          zIndex: 99999,
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-          animation: 'slideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+          overscrollBehavior: 'contain',
+          boxShadow: '0 20px 45px rgba(15, 23, 42, 0.28)',
           borderRight: '1px solid var(--border-subtle, #e2e8f0)',
         }}
         role="dialog"
+        aria-modal="true"
         aria-label="Customer Navigation Menu"
       >
-        {/* Brand Top Header */}
+        {/* Compact Account Strip (Starts cleanly at top, no redundant logo/close bar) */}
         <div
           style={{
-            padding: '16px 18px 12px 18px',
+            padding: '16px',
+            paddingTop: 'max(16px, env(safe-area-inset-top))',
             borderBottom: '1px solid var(--border-subtle, #f1f5f9)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-          }}
-        >
-          <ShopSiloLogo size={32} showText={false} variant="gradient" />
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--text-secondary, #64748b)',
-              padding: '6px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            aria-label="Close menu"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* =========================================================================
-            1. TOP PROFILE HEADER (Avatar, Name, Email, CUSTOMER badge / Guest)
-           ========================================================================= */}
-        <div
-          style={{
-            padding: '18px',
-            borderBottom: '1px solid var(--border-subtle, #f1f5f9)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            backgroundColor: 'var(--bg-surface, #ffffff)',
           }}
         >
           {isAuthenticated && user ? (
-            <div
+            <button
+              type="button"
               onClick={() => handleNavigate('/profile')}
-              style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, cursor: 'pointer', flex: 1 }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
             >
-              {/* Avatar */}
               <div
                 style={{
-                  width: '46px',
-                  height: '46px',
+                  width: '36px',
+                  height: '36px',
                   borderRadius: '50%',
-                  background: user?.avatar_url
-                    ? 'transparent'
-                    : 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
+                  border: '1px solid var(--border-subtle, #e2e8f0)',
+                  color: 'var(--text-primary, #0f172a)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: '1.15rem',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
                   flexShrink: 0,
-                  border: '2px solid rgba(79, 70, 229, 0.3)',
-                  boxShadow: '0 4px 10px rgba(79, 70, 229, 0.2)',
                   overflow: 'hidden',
                 }}
               >
@@ -254,20 +340,18 @@ export const SideDrawer = ({ isOpen, onClose }) => {
                   (user?.name || user?.full_name)?.charAt(0)?.toUpperCase() || 'U'
                 )}
               </div>
-
-              {/* Name, Email & CUSTOMER Pill */}
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div
                   style={{
-                    fontSize: '0.94rem',
-                    fontWeight: 800,
+                    fontSize: '0.86rem',
+                    fontWeight: 700,
                     color: 'var(--text-primary, #0f172a)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {user?.name || user?.full_name || (isHindi ? 'नमस्ते, उपयोगकर्ता' : 'Welcome User')}
+                  {user?.name || user?.full_name || (isHindi ? 'उपयोगकर्ता' : 'User')}
                 </div>
                 <div
                   style={{
@@ -276,71 +360,36 @@ export const SideDrawer = ({ isOpen, onClose }) => {
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    marginTop: '1px',
-                    marginBottom: '4px',
                   }}
                 >
-                  {user?.email || user?.phone || 'customer@shopsilo.in'}
-                </div>
-                <div>
-                  <Badge variant="success" size="sm">
-                    {isHindi ? 'सत्यापित ग्राहक' : 'CUSTOMER'}
-                  </Badge>
+                  {user?.email || user?.phone || ''}
                 </div>
               </div>
-
-              <ChevronRight size={18} color="var(--text-secondary, #94a3b8)" style={{ flexShrink: 0 }} />
-            </div>
+              <ChevronRight size={16} color="var(--text-muted, #94a3b8)" />
+            </button>
           ) : (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%',
-                gap: '10px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '50%',
-                    backgroundColor: 'var(--bg-surface-subtle, #f1f5f9)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--text-secondary, #64748b)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <User size={22} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary, #0f172a)' }}>
+                  {isHindi ? 'नमस्ते, अतिथि' : 'Guest Account'}
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    {isHindi ? 'नमस्ते, अतिथि' : 'Hello, Guest'}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                    {isHindi ? 'ऑर्डर और खाते के लिए लॉगिन करें' : 'Sign in to access your orders'}
-                  </div>
+                <div style={{ fontSize: '0.71rem', color: 'var(--text-secondary, #64748b)' }}>
+                  {isHindi ? 'ऑर्डर और खाते के लिए लॉग इन करें' : 'Sign in for pickups & khata'}
                 </div>
               </div>
-
               <button
                 type="button"
                 onClick={() => handleNavigate('/login')}
                 style={{
-                  backgroundColor: 'var(--color-primary, #4f46e5)',
+                  backgroundColor: 'var(--text-primary, #0f172a)',
                   color: '#ffffff',
                   border: 'none',
-                  borderRadius: 'var(--radius-full, 9999px)',
-                  padding: '6px 14px',
-                  fontSize: '0.78rem',
-                  fontWeight: 800,
+                  borderRadius: '8px',
+                  padding: '6px 12px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
                   cursor: 'pointer',
                   flexShrink: 0,
-                  boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
                 }}
               >
                 {isHindi ? 'लॉग इन' : 'Sign In'}
@@ -349,129 +398,39 @@ export const SideDrawer = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        {/* =========================================================================
-            2. NAVIGATION ITEMS LIST (Shifted from top app bar)
-           ========================================================================= */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '14px 12px' }}>
-          {navItems.map((item, idx) => {
-            const IconComp = item.icon;
-            return (
-              <div
-                key={idx}
-                onClick={item.onClick}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '14px',
-                  padding: '11px 12px',
-                  borderRadius: '12px',
-                  cursor: 'pointer',
-                  backgroundColor: 'transparent',
-                  transition: 'background 0.15s ease',
-                  marginBottom: '4px',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-subtle, #f8fafc)')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-              >
-                <div
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    backgroundColor: item.bg,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <IconComp size={18} color={item.color} />
-                </div>
-
-                <span
-                  style={{
-                    fontSize: '0.88rem',
-                    fontWeight: 700,
-                    color: 'var(--text-primary, #0f172a)',
-                    flex: 1,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {item.label}
-                </span>
-
-                {item.badge && (
-                  <span
-                    style={{
-                      backgroundColor: item.badgeColor || 'var(--color-primary)',
-                      color: '#ffffff',
-                      fontSize: '0.68rem',
-                      fontWeight: 800,
-                      padding: '2px 7px',
-                      borderRadius: 'var(--radius-full, 9999px)',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-
-                <ChevronRight size={16} color="var(--text-secondary, #94a3b8)" style={{ flexShrink: 0 }} />
-              </div>
-            );
-          })}
+        {/* Scrollable Navigation Sections */}
+        <div style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', padding: '14px 10px' }}>
+          {renderSection(isHindi ? 'ब्राउज़ करें' : 'Browse', browseItems)}
+          {renderSection(isHindi ? 'अकाउंट' : 'Account', accountItems)}
         </div>
 
-        {/* =========================================================================
-            3. FOOTER SECTION: LANGUAGE, APPEARANCE, SHOPKEEPER LINK, LOGOUT
-           ========================================================================= */}
+        {/* Compact Preferences & Footer */}
         <div
           style={{
-            padding: '14px 16px 20px 16px',
+            padding: '12px 14px 16px',
             borderTop: '1px solid var(--border-subtle, #f1f5f9)',
-            backgroundColor: 'var(--bg-surface, #ffffff)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: '10px',
           }}
         >
-          {/* LANGUAGE SELECTOR */}
-          <div>
+          {/* Language & Theme in a clean 2-row compact block */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div
               style={{
-                fontSize: '0.66rem',
-                fontWeight: 800,
-                letterSpacing: '0.8px',
-                color: 'var(--text-secondary, #64748b)',
-                padding: '0 4px',
-                marginBottom: '6px',
-                textTransform: 'uppercase',
+                flex: 1,
                 display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Languages size={13} />
-              <span>{isHindi ? 'भाषा (LANGUAGE)' : 'LANGUAGE'}</span>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                borderRadius: '12px',
-                padding: '3px',
+                borderRadius: '8px',
+                padding: '2px',
                 border: '1px solid var(--border-subtle, #e2e8f0)',
                 backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-                gap: '4px',
               }}
             >
               {[
                 { label: 'हिंदी', value: 'hi' },
-                { label: 'English', value: 'en' },
+                { label: 'EN', value: 'en' },
               ].map((opt) => {
-                const isSelected = (isHindi && opt.value === 'hi') || (!isHindi && opt.value === 'en');
+                const active = (isHindi && opt.value === 'hi') || (!isHindi && opt.value === 'en');
                 return (
                   <button
                     key={opt.value}
@@ -479,183 +438,117 @@ export const SideDrawer = ({ isOpen, onClose }) => {
                     onClick={() => setLanguage(opt.value)}
                     style={{
                       flex: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '7px 0',
-                      borderRadius: '10px',
+                      padding: '5px 0',
+                      borderRadius: '6px',
                       border: 'none',
-                      backgroundColor: isSelected ? 'var(--color-primary, #4f46e5)' : 'transparent',
-                      color: isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                      fontSize: '0.78rem',
-                      fontWeight: 800,
+                      backgroundColor: active ? 'var(--bg-surface, #ffffff)' : 'transparent',
+                      color: active ? 'var(--text-primary, #0f172a)' : 'var(--text-secondary, #64748b)',
+                      fontSize: '0.74rem',
+                      fontWeight: active ? 700 : 500,
+                      boxShadow: active ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: isSelected ? '0 2px 6px rgba(79, 70, 229, 0.3)' : 'none',
                     }}
                   >
-                    <span>{opt.label}</span>
+                    {opt.label}
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          {/* APPEARANCE (THEME) SEGMENTED SELECTOR */}
-          <div>
-            <div
-              style={{
-                fontSize: '0.66rem',
-                fontWeight: 800,
-                letterSpacing: '0.8px',
-                color: 'var(--text-secondary, #64748b)',
-                padding: '0 4px',
-                marginBottom: '6px',
-                textTransform: 'uppercase',
-              }}
-            >
-              {isHindi ? 'थीम (APPEARANCE)' : 'APPEARANCE'}
             </div>
 
             <div
               style={{
                 display: 'flex',
-                borderRadius: '12px',
-                padding: '3px',
+                borderRadius: '8px',
+                padding: '2px',
                 border: '1px solid var(--border-subtle, #e2e8f0)',
                 backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-                gap: '2px',
               }}
             >
               {[
-                { label: isHindi ? 'लाइट' : 'Light', value: 'light', icon: Sun },
-                { label: isHindi ? 'डार्क' : 'Dark', value: 'dark', icon: Moon },
-                { label: isHindi ? 'सिस्टम' : 'System', value: 'system', icon: Monitor },
+                { label: 'Light', value: 'light', icon: Sun },
+                { label: 'Dark', value: 'dark', icon: Moon },
+                { label: 'System', value: 'system', icon: Monitor },
               ].map((opt) => {
-                const isSelected = currentThemeMode === opt.value;
+                const active = currentThemeMode === opt.value;
                 const IconComp = opt.icon;
                 return (
                   <button
                     key={opt.value}
                     type="button"
+                    aria-label={opt.label}
                     onClick={() => handleThemeChange(opt.value)}
                     style={{
-                      flex: 1,
+                      padding: '5px 8px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      backgroundColor: active ? 'var(--bg-surface, #ffffff)' : 'transparent',
+                      color: active ? 'var(--text-primary, #0f172a)' : 'var(--text-secondary, #64748b)',
+                      boxShadow: active ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                      cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '5px',
-                      padding: '7px 0',
-                      borderRadius: '10px',
-                      border: 'none',
-                      backgroundColor: isSelected ? 'var(--color-primary, #4f46e5)' : 'transparent',
-                      color: isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: isSelected ? '0 2px 6px rgba(79, 70, 229, 0.3)' : 'none',
                     }}
                   >
-                    <IconComp size={13} color={isSelected ? '#ffffff' : 'var(--text-secondary, #64748b)'} />
-                    <span>{opt.label}</span>
+                    <IconComp size={14} />
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* MERCHANT APP LINK FOR SHOPKEEPERS */}
-          <a
-            href="https://shop.shopsilo.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '10px 12px',
-              borderRadius: '12px',
-              backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
-              border: '1px solid var(--border-subtle, #e2e8f0)',
-              textDecoration: 'none',
-              transition: 'transform 0.15s ease',
-            }}
-          >
-            <div
+          {/* Merchant Link + Sign Out */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '2px' }}>
+            <a
+              href="https://shop.shopsilo.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
               style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--color-primary-light, #eef2ff)',
-                color: 'var(--color-primary, #4f46e5)',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
+                gap: '6px',
+                fontSize: '0.76rem',
+                fontWeight: 600,
+                color: 'var(--text-secondary, #475569)',
+                textDecoration: 'none',
               }}
             >
-              <Store size={16} />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '0.80rem', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
-                {isHindi ? 'क्या आप दुकानदार हैं?' : 'Are you a Shop Keeper?'}
-              </div>
-              <div style={{ fontSize: '0.70rem', color: 'var(--text-secondary, #64748b)', marginTop: '1px' }}>
-                {isHindi ? 'मर्चेंट ऐप खोलें' : 'Open Merchant OS App ↗'}
-              </div>
-            </div>
-          </a>
+              <Store size={14} />
+              <span>{isHindi ? 'दुकानदार ऐप ↗' : 'Merchant App ↗'}</span>
+            </a>
 
-          {/* SIGN OUT / SIGN IN */}
-          {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '4px 4px',
-                background: 'transparent',
-                border: 'none',
-                color: '#ef4444',
-                cursor: 'pointer',
-                fontSize: '0.86rem',
-                fontWeight: 800,
-                textAlign: 'left',
-              }}
-            >
-              <LogOut size={16} color="#ef4444" />
-              <span>{t('nav.logout')}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleNavigate('/login')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '4px 4px',
-                background: 'transparent',
-                border: 'none',
-                color: '#4f46e5',
-                cursor: 'pointer',
-                fontSize: '0.86rem',
-                fontWeight: 800,
-                textAlign: 'left',
-              }}
-            >
-              <User size={16} color="#4f46e5" />
-              <span>{isHindi ? 'लॉग इन करें' : 'Sign In'}</span>
-            </button>
-          )}
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#dc2626',
+                  cursor: 'pointer',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  padding: '4px 6px',
+                }}
+              >
+                <LogOut size={14} />
+                <span>{isHindi ? 'लॉग आउट' : 'Sign Out'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </aside>
     </>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(drawerMarkup, document.body);
+  }
+  return drawerMarkup;
 };
 
 export default SideDrawer;

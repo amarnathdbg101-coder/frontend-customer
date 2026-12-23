@@ -56,15 +56,22 @@ export const CheckoutModal = () => {
 const shopUpiId = activeShop?.upiId || activeShop?.upi_id || activeShop?.shop_upi_id || '';
 const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.name || 'ShopSilo Store';
 
-  const [step, setStep] = useState(1); // 1: Details & Review, 2: Confirmation
+  const [step, setStep] = useState(1); // 1: Details & Review, 2: UPI QR & UTR, 3: Confirmation
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [timeSlot, setTimeSlot] = useState('30min');
+  const [paymentMethod, setPaymentMethod] = useState('PAY_AT_STORE'); // 'PAY_AT_STORE' | 'UPI_QR'
   const [notes, setNotes] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedReservation, setConfirmedReservation] = useState(null);
+  const [orderedItemsSnapshot, setOrderedItemsSnapshot] = useState([]);
+  const [upiRefNo, setUpiRefNo] = useState('');
+  const [upiNotes, setUpiNotes] = useState('');
+  const [upiSubmitting, setUpiSubmitting] = useState(false);
+  const [upiError, setUpiError] = useState('');
+  const [copiedUpiId, setCopiedUpiId] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
 
   useEffect(() => {
@@ -77,8 +84,13 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
   useEffect(() => {
     if (isCheckoutOpen) {
       setStep(1);
+      setPaymentMethod('PAY_AT_STORE');
       setError('');
+      setUpiError('');
+      setUpiRefNo('');
+      setUpiNotes('');
       setConfirmedReservation(null);
+      setOrderedItemsSnapshot([]);
       setCopiedToken(false);
     }
   }, [isCheckoutOpen]);
@@ -143,6 +155,7 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
         shop_id: primaryItem.shop_id || primaryItem.shopId || primaryItem.shop?.id || '',
         quantity: primaryItem.quantity || 1,
         hold_hours: holdHoursMap[timeSlot] || 2,
+        payment_method: paymentMethod,
         notes: [
           `Pickup Token: ${tokenNumber}`,
           `Customer: ${customerName} (${customerPhone})`,
@@ -156,6 +169,7 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
           .slice(0, 500),
       };
 
+      setOrderedItemsSnapshot([...items]);
       const result = await reservationApi.createReservation(payload);
       if (!result.pickup_code) {
         result.pickup_code = `${random6Digit}`;
@@ -172,7 +186,11 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
 
       setConfirmedReservation(result);
       clearCart();
-      setStep(2);
+      if (paymentMethod === 'UPI_QR' && result.upi_payment_url) {
+        setStep(2);
+      } else {
+        setStep(3);
+      }
     } catch (err) {
       const msg = (err?.message || '').toLowerCase();
       if (msg.includes('user not found') || msg.includes('unauthorized') || msg.includes('session expired') || msg.includes('reservations_user_id_fkey')) {
@@ -185,6 +203,36 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSubmitUPI = async (e) => {
+    e.preventDefault();
+    setUpiError('');
+    const cleanRef = upiRefNo.replace(/\s+/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{8,35}$/.test(cleanRef)) {
+      setUpiError(isHindi ? 'कृपया 8-35 अक्षरों/अंकों का सही UTR / UPI रेफरेंस नंबर दर्ज करें।' : 'Please enter a valid UTR / UPI reference number (8-35 letters/digits).');
+      return;
+    }
+    setUpiSubmitting(true);
+    try {
+      const updated = await reservationApi.submitUPIPayment(confirmedReservation.id, {
+        upi_ref_no: cleanRef,
+        notes: upiNotes.trim(),
+      });
+      const merged = {
+        ...confirmedReservation,
+        ...updated,
+        token_display: confirmedReservation.token_display,
+      };
+      setConfirmedReservation(merged);
+      localCache.remove(CACHE_KEYS.RESERVATIONS);
+      cacheEvents.emit(CACHE_EVENTS.RESERVATIONS_MUTATED, merged);
+      setStep(3);
+    } catch (err) {
+      setUpiError(err?.response?.data?.message || err?.message || (isHindi ? 'UTR सबमिट करने में त्रुटि हुई।' : 'Failed to submit UTR number.'));
+    } finally {
+      setUpiSubmitting(false);
     }
   };
 
@@ -573,6 +621,43 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
                 />
               </div>
 
+              {/* Payment Method Selector */}
+              <div style={{ marginBottom: '14px' }}>
+                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldCheck size={14} /> {isHindi ? 'भुगतान का तरीका चुनें' : 'Payment Method'}
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  {[
+                    { id: 'PAY_AT_STORE', label: isHindi ? 'दुकान पर भुगतान' : 'Pay at Store', sub: isHindi ? 'पिकअप के समय नकद/UPI' : 'Cash / UPI on pickup' },
+                    { id: 'UPI_QR', label: isHindi ? 'Shop UPI QR से पे करें' : 'Pay via Shop UPI QR', sub: isHindi ? 'QR स्कैन + UTR सबमिट' : 'Scan QR & submit UTR' },
+                  ].map((opt) => {
+                    const selected = paymentMethod === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(opt.id)}
+                        style={{
+                          padding: '10px 10px',
+                          borderRadius: '10px',
+                          border: selected ? '2px solid var(--color-primary)' : '1px solid var(--border-subtle)',
+                          backgroundColor: selected ? 'rgba(79, 70, 229, 0.08)' : 'var(--bg-surface)',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ fontSize: '0.8rem', fontWeight: 800, color: selected ? 'var(--color-primary)' : 'var(--text-primary)' }}>
+                          {opt.label}
+                        </div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                          {opt.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Physical inspection notice */}
               <div
                 style={{
@@ -646,10 +731,163 @@ const shopName = activeShop?.shopName || activeShop?.shop_name || activeShop?.na
                 </span>
               </button>
             </form>
+          ) : step === 2 && confirmedReservation?.upi_payment_url ? (
+            <form onSubmit={handleSubmitUPI} style={{ textAlign: 'center', padding: '6px 0' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 900, margin: '0 0 6px 0' }}>
+                {isHindi ? 'दुकान के UPI QR पर भुगतान करें' : 'Scan & Pay to Shop UPI'}
+              </h3>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 14px 0' }}>
+                {isHindi
+                  ? 'नीचे दिए गए QR कोड को स्कैन करें और भुगतान के बाद 12-अंकों का UTR नंबर दर्ज करें।'
+                  : 'Scan this QR with any UPI app (GPay, PhonePe, Paytm) and enter your UTR number below.'}
+              </p>
+
+              <div
+                style={{
+                  backgroundColor: 'var(--bg-surface-subtle, #f8fafc)',
+                  border: '1px solid var(--border-subtle, #e2e8f0)',
+                  borderRadius: '16px',
+                  padding: '16px',
+                  marginBottom: '14px',
+                }}
+              >
+                <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#059669', marginBottom: '10px' }}>
+                  ₹{Number(confirmedReservation.total_amount || finalTotal || subtotal || 0).toFixed(2)}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+                  <RealQRCode
+                    value={confirmedReservation.upi_payment_url}
+                    size={175}
+                    logoText="UPI"
+                    showDownload={false}
+                  />
+                </div>
+                {confirmedReservation.shop_upi_id && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 700, marginBottom: '10px' }}>
+                    <span>
+                      UPI ID: <span style={{ color: 'var(--text-primary)', fontFamily: 'monospace' }}>{confirmedReservation.shop_upi_id}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(confirmedReservation.shop_upi_id);
+                        setCopiedUpiId(true);
+                        setTimeout(() => setCopiedUpiId(false), 2000);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--border-subtle)',
+                        background: 'var(--bg-surface)',
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Copy size={12} />
+                      <span>{copiedUpiId ? (isHindi ? 'कॉपी हुआ' : 'Copied') : (isHindi ? 'कॉपी' : 'Copy')}</span>
+                    </button>
+                  </div>
+                )}
+                <a
+                  href={confirmedReservation.upi_payment_url}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    borderRadius: '10px',
+                    backgroundColor: '#4f46e5',
+                    color: '#ffffff',
+                    fontSize: '0.8rem',
+                    fontWeight: 800,
+                    textDecoration: 'none',
+                  }}
+                >
+                  {isHindi ? 'UPI ऐप में खोलें' : 'Pay using UPI App'}
+                </a>
+              </div>
+
+              <div style={{ textAlign: 'left', marginBottom: '12px' }}>
+                <label className="form-label" style={{ fontSize: '0.78rem', fontWeight: 800 }}>
+                  {isHindi ? 'UTR / UPI रेफरेंस नंबर *' : 'UTR / UPI Reference Number *'}
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder={isHindi ? 'उदा. 412345678901' : 'e.g. 412345678901 (12-digit UTR)'}
+                  value={upiRefNo}
+                  onChange={(e) => setUpiRefNo(e.target.value)}
+                  required
+                  style={{ width: '100%', fontFamily: 'monospace', fontWeight: 700 }}
+                />
+              </div>
+
+              <div style={{ textAlign: 'left', marginBottom: '14px' }}>
+                <label className="form-label" style={{ fontSize: '0.75rem' }}>
+                  {isHindi ? 'टिप्पणी (वैकल्पिक)' : 'Payment Note (Optional)'}
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder={isHindi ? 'जैसे: GPay से भुगतान किया' : 'e.g. Paid via GPay'}
+                  value={upiNotes}
+                  onChange={(e) => setUpiNotes(e.target.value)}
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              {upiError && (
+                <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#b91c1c', padding: '10px 12px', borderRadius: '10px', fontSize: '0.78rem', fontWeight: 700, marginBottom: '12px' }}>
+                  {upiError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={upiSubmitting}
+                style={{
+                  width: '100%',
+                  padding: '13px',
+                  borderRadius: '12px',
+                  backgroundColor: '#059669',
+                  color: '#ffffff',
+                  border: 'none',
+                  fontWeight: 800,
+                  fontSize: '0.92rem',
+                  cursor: 'pointer',
+                  marginBottom: '10px',
+                }}
+              >
+                {upiSubmitting
+                  ? t('common.processing')
+                  : (isHindi ? 'UTR सबमिट करें और ऑर्डर कन्फर्म करें' : 'Submit UTR & Confirm Payment')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                }}
+              >
+                {isHindi ? 'बाद में भुगतान करें / पिकअप पास देखें' : 'Submit UTR later / View Pickup Pass'}
+              </button>
+            </form>
           ) : (
             <CheckoutConfirmationView
               confirmedReservation={confirmedReservation}
-              items={items}
+              items={orderedItemsSnapshot.length > 0 ? orderedItemsSnapshot : items}
               finalTotal={finalTotal}
               subtotal={subtotal}
               handleCopyToken={handleCopyToken}

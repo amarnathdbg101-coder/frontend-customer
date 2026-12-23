@@ -24,6 +24,7 @@ import { CheckoutModal } from './components/cart/CheckoutModal';
 import { FloatingCartBar } from './components/cart/FloatingCartBar';
 import OfflineBanner from './components/common/OfflineBanner';
 import PWAInstallBanner from './components/common/PWAInstallBanner';
+import { CustomerSplashScreen, shouldShowCustomerSplash } from './components/common/CustomerSplashScreen';
 import { preloadAllCustomerRoutes } from './utils/routePreloader';
 
 import { ExploreShopsScreen } from './pages/customer/ExploreShopsScreen';
@@ -138,6 +139,8 @@ const ExternalRedirect = ({ url }) => {
 };
 
 function App() {
+  const [showSplash, setShowSplash] = React.useState(() => shouldShowCustomerSplash());
+
   React.useEffect(() => {
     preloadAllCustomerRoutes();
   }, []);
@@ -157,6 +160,7 @@ function App() {
                     <OfflineBanner />
                     <FloatingCartBar />
                     <PWAInstallBanner />
+                    {showSplash && <CustomerSplashScreen onComplete={() => setShowSplash(false)} />}
                     <Suspense fallback={<LoadingSpinner fullScreen />}>
                       <Routes>
                         {/* Public Store Discovery, Deals & Shopping */}

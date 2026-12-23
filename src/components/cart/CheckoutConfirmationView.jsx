@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle, ShieldCheck, Copy, Clock } from 'lucide-react';
+import { CheckCircle, Copy, Clock } from 'lucide-react';
 import { RealQRCode } from '../common/RealQRCode';
 
 export const CheckoutConfirmationView = ({
@@ -96,9 +96,52 @@ export const CheckoutConfirmationView = ({
         }}
       >
         {/* Status indicator */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#dcfce7', color: '#15803d', padding: '4px 12px', borderRadius: '12px', fontSize: '0.74rem', fontWeight: 800, marginBottom: '14px' }}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981' }} />
-          <span>{isHindi ? 'काउंटर पिकअप के लिए तैयार' : 'Ready for Counter Pickup'}</span>
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            backgroundColor:
+              confirmedReservation?.payment_status === 'PENDING_VERIFICATION'
+                ? '#fef3c7'
+                : confirmedReservation?.payment_status === 'PAYMENT_PENDING'
+                  ? '#fee2e2'
+                  : '#dcfce7',
+            color:
+              confirmedReservation?.payment_status === 'PENDING_VERIFICATION'
+                ? '#92400e'
+                : confirmedReservation?.payment_status === 'PAYMENT_PENDING'
+                  ? '#b91c1c'
+                  : '#15803d',
+            padding: '4px 12px',
+            borderRadius: '12px',
+            fontSize: '0.74rem',
+            fontWeight: 800,
+            marginBottom: '14px',
+          }}
+        >
+          <span
+            style={{
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              backgroundColor:
+                confirmedReservation?.payment_status === 'PENDING_VERIFICATION'
+                  ? '#f59e0b'
+                  : confirmedReservation?.payment_status === 'PAYMENT_PENDING'
+                    ? '#ef4444'
+                    : '#10b981',
+            }}
+          />
+          <span>
+            {confirmedReservation?.payment_status === 'PENDING_VERIFICATION'
+              ? (isHindi ? 'UTR सबमिट हुआ — दुकानदार की पुष्टि बाकी' : 'UTR Submitted — Awaiting Store Confirmation')
+              : confirmedReservation?.payment_status === 'PAYMENT_PENDING'
+                ? (isHindi ? 'UPI भुगतान बाकी (ऑर्डर्स से UTR दें)' : 'UPI Payment Pending (Submit UTR in Orders)')
+                : confirmedReservation?.payment_status === 'VERIFIED'
+                  ? (isHindi ? 'UPI भुगतान सत्यापित ✓' : 'UPI Paid & Verified ✓')
+                  : (isHindi ? 'काउंटर पिकअप के लिए तैयार' : 'Ready for Counter Pickup')}
+          </span>
         </div>
 
         {/* QR Code Pass */}

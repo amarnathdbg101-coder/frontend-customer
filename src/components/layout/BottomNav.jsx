@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Tag, ShoppingBag, Heart, User } from 'lucide-react';
+import { Home, Tag, ShoppingBag, Heart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSaved } from '../../context/SavedContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -79,16 +79,6 @@ export const BottomNav = () => {
             {totalSaved > 9 ? '9+' : totalSaved}
           </span>
         )}
-      </NavLink>
-
-      <NavLink
-        to={isAuthenticated ? '/profile' : '/login'}
-        onMouseEnter={() => preloadRouteOnHover('profile')}
-        onTouchStart={() => preloadRouteOnHover('profile')}
-        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-      >
-        <User size={20} />
-        <span>{isAuthenticated ? (isHindi ? 'प्रोफ़ाइल' : 'Profile') : (isHindi ? 'लॉगिन' : 'Login')}</span>
       </NavLink>
     </nav>
   );
