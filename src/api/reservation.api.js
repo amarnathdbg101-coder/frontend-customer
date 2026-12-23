@@ -108,6 +108,15 @@ export const reservationApi = {
   },
 
   /**
+   * Customer: Submit UTR / UPI reference number for a UPI_QR reservation
+   */
+  submitUPIPayment: async (id, data) => {
+    const res = await client.post(`/reservations/${id}/pay-upi`, data);
+    const extracted = extractData(res);
+    return extracted?.data || extracted?.reservation || extracted || res;
+  },
+
+  /**
    * Alias for cancelUserReservation
    */
   cancelReservation: async (id) => {
